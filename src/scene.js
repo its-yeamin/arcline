@@ -56,6 +56,32 @@ export function restore(v){
  Object.assign(view,v,{target:new V().fromArray(v.target)});update()
 }
 export function cameraState(){return {...view,target:view.target.toArray()}}
+// Draw a library cover with the saved camera, without the editor's guide or cursor.
+export function cover(data){
+ const {yaw,pitch,d,target,flat}=data.camera
+ const h=d*Math.tan(Math.PI/10),aspect=1.5
+ const cam=flat?new T.OrthographicCamera(-h*aspect,h*aspect,h,-h,.01,500):new T.PerspectiveCamera(36,aspect,.01,500)
+ const center=new V().fromArray(target)
+ cam.position.setFromSphericalCoords(d,Math.PI/2-pitch,yaw).add(center)
+ cam.lookAt(center)
+ const temp=new T.Scene(),mesh=new T.Mesh(geometry(data.strokes),inkMat)
+ temp.add(mesh)
+ const thumb=document.createElement('canvas')
+ thumb.width=480;thumb.height=320
+ const ctx=thumb.getContext('2d')
+ const scale=Math.min(canvas.width/480,canvas.height/320,1)
+ const w=Math.floor(480*scale),height=Math.floor(320*scale),ratio=gpu.getPixelRatio()
+ try{
+  gpu.setViewport(0,0,w/ratio,height/ratio)
+  gpu.render(temp,cam)
+  ctx.drawImage(canvas,0,canvas.height-height,w,height,0,0,480,320)
+  return thumb.toDataURL('image/webp',.9)
+ }finally{
+  gpu.setViewport(0,0,innerWidth,innerHeight)
+  mesh.geometry.dispose()
+  render()
+ }
+}
 export function snap(){
  if(Math.abs(view.pitch)>.84){view.pitch=Math.sign(view.pitch)*(Math.PI/2-.0001);view.yaw=0}
  else{view.pitch=0;view.yaw=Math.round(view.yaw/(Math.PI/2))*Math.PI/2}

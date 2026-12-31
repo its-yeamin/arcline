@@ -1,20 +1,45 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#edf2f5"><title>Arcline · 3D sketchbook</title><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon192.png"><link rel="stylesheet" href="style.css"></head>
 <body>
+<main id="library" hidden>
+ <aside>
+  <div class="brand"><img src="icon192.png" width="38" alt="">Arcline</div>
+  <nav><button id="all" data-i="library">All projects</button><button id="recent" data-i="recent">Recent</button></nav>
+  <div class="folderLabel">Folders<button id="newFolder" data-i="plus" title="New folder"></button></div>
+  <div id="directories"></div>
+  <footer><button id="learn">?　Drawing help</button><small>Saved on this device</small></footer>
+ </aside>
+ <div id="workspace">
+  <header><label id="find"><i data-i="search"></i><input id="query" type="search" aria-label="Search projects" placeholder="Search projects"></label>
+  <button id="bring" data-i="import">Import</button><button id="start" data-i="plus">New sketch</button></header>
+  <div class="heading"><h1 id="heading">All projects</h1><select id="sort" aria-label="Sort projects"><option value="date">Last modified</option><option value="name">Name A–Z</option></select></div>
+  <div id="folderGrid"></div>
+  <div class="subheading"><h2 id="total">Sketches</h2><button id="makeFolder" data-i="folder">New folder</button></div>
+  <div id="cards"></div>
+ </div>
+</main>
+<dialog id="manage"><form id="change"><h2 id="question"></h2><p id="explain"></p>
+ <input id="entry" autocomplete="off" maxlength="80" aria-label="Name">
+ <select id="destination" aria-label="Destination"></select><p id="warning" role="alert"></p>
+ <div><button id="abort" type="button">Cancel</button><button id="confirm" type="submit">Save</button></div>
+</form></dialog>
+<div id="editor" hidden>
 <canvas id="stage" aria-label="3D drawing canvas"></canvas>
-<div class="bar project"><button id="files"><svg viewBox="0 0 32 32" class="logo"><path fill="#fa593a" stroke="none" d="M1 27 13 5Q16 0 19 5L31 27H23L16 13 9 27Z"/><circle fill="#fa593a" stroke="none" cx="16" cy="24" r="3"/></svg><strong>Arcline</strong><em></em><span id="name">Cloud Racer</span><i data-i="down"></i></button></div>
+<div class="bar project"><button id="backHome" data-i="home" title="Project library"></button><button id="files"><span id="name">Cloud Racer</span><i data-i="down"></i></button></div>
 <div class="bar tools"><button id="pen" data-i="pen">Pen</button><button id="guide" data-i="guide">Guide</button><button id="erase" data-i="erase">Erase</button></div>
 <div class="bar actions"><button id="undo" data-i="undo" title="Undo"></button><button id="redo" data-i="redo" title="Redo"></button><em></em><button id="add" data-i="plus">New sketch</button></div>
 <div class="bar rail"><button id="color" title="Custom color"><input id="picker" type="color" value="#202e42"><b></b></button>
 <div id="colors"></div><em></em><button id="size" title="Brush width"><i id="dot"></i><small id="value"></small></button><button data-i="force" id="pressure" title="Pressure sensitivity"></button></div>
 <div id="right"><canvas width="180" height="180" id="axis" title="Snap to nearest view"></canvas>
-<div class="bar view"><button id="home" data-i="home" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
+<div class="bar view"><button id="home" data-i="frame" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
 <div class="bar bottom"><button id="finger" data-i="finger" title="Finger drawing">Finger draw</button><em></em><button id="surface" data-i="plane">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button></div>
 <div class="status"><span id="saved">Loading…</span></div>
 <div class="help"><span id="lens">Perspective</span><button id="info" title="Controls and shortcuts">?</button></div>
-<section id="menu" hidden></section><div id="toast" role="status">Opening sketch…</div>
+</div>
+<section id="menu" hidden></section><div id="toast" role="status">Opening library…</div>
 <input hidden type="file" id="backup" aria-label="Choose an Arcline project">
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
+<p><strong>Project library</strong><br>Tap a sketch to open it. Use its ••• menu to rename, duplicate, move, export or delete it. The house at the top left returns here.</p>
 <p><strong>Start a sketch</strong><br>New sketch opens a flat sheet facing you. Draw with your S Pen or mouse. Turn on Finger draw to ink with one finger.</p>
 <p><strong>Move around</strong><br>Drag one finger to orbit. Slide two to pan or pinch to zoom. Double-tap to snap. With Finger draw on, use two fingers for pan and zoom. Right-drag or Shift-drag orbits, middle-drag pans and the wheel zooms.</p>
 <p><strong>Make a curved guide</strong><br>Choose Guide and trace a profile. The camera turns to reveal the sheet. Use Pen to draw on either side. Close it with × to leave the marks in space. Add another surface from the bottom bar.</p>

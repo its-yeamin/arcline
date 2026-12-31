@@ -4,6 +4,8 @@ public/tubes.wasm
 *.zip
 sample.png
 portrait.png
+library.png
+library-portrait.png
 guide.png
 
 handbook/

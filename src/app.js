@@ -1,7 +1,10 @@
 import './icons.js'
-import {downloadProject,readProject,storeCopy} from './project.js'
+import {connect,read,create,write} from './storage.js'
+import {library} from './library.js'
+import {downloadProject,readProject} from './project.js'
 import {racer} from './sample.js'
 import * as S from './scene.js'
+let lib,item
 const $=id=>document.getElementById(id),canvas=$('stage'),menu=$('menu')
 let tool='pen',finger=false,pressure=true,width=5,color='#202e42',current,doc,history=[],future=[],timer,db,saving=0
 let draft=null,touches=new Map(),gesture=null,lastTap=null,blockUntil=0
@@ -9,18 +12,18 @@ function toast(msg,time=2400){
  clearTimeout(timer);$('toast').hidden=!msg;$('toast').textContent=msg
  if(time)timer=setTimeout(()=>toast('',0),time)
 }
-function record(key,value){
- return new Promise((ok,fail)=>{
- const tx=db.transaction('docs',value?'readwrite':'readonly')
- const store=tx.objectStore('docs'),req=value?store.put(value,key):store.get(key)
- tx.oncomplete=()=>ok(req.result);tx.onabort=()=>fail(tx.error)
- })
-}
-function save(){
+async function save(){
  const rev=++saving
  $('saved').textContent='Saving…'
- if(!db){$('saved').textContent='Session only';return}
- record(current,{...doc,camera:S.cameraState()}).then(()=>{if(rev===saving)$('saved').textContent='Saved locally'}).catch(()=>{$('saved').textContent='Save failed';toast('Save failed · keep this page open')})
+ if(!db){$('saved').textContent='Session only';return false}
+ try{
+  await write(db,item,{...doc,camera:S.cameraState()})
+  if(rev===saving)$('saved').textContent='Saved locally'
+  return true
+ }catch(err){
+  $('saved').textContent='Save failed';toast(err.message+' Export a backup.',5000)
+  return false
+ }
 }
 function draw(){
  S.paint(doc.strokes);S.showGuide(doc.guide)
@@ -35,24 +38,35 @@ function step(from,to){
  if(!from.length||draft)return
  to.push(doc);doc=from.pop();draw();save()
 }
-async function open(key,fresh=false,copy=null){
- cancel();let data=copy||(db&&!fresh?await record(key):null)
- current=key;history=[];future=[]
- S.home(key==='Cloud Racer')
- S.restore(data?.camera)
- doc=data||{strokes:key==='Cloud Racer'?racer():[],guide:key==='Cloud Racer'?null:S.makeGuide('Plane')}
- $('name').textContent=key;setTool('pen');draw()
- if(db){
-  localStorage.setItem('arcline-active',key)
-  if(copy){saving++;$('saved').textContent='Saved locally'}else save()
- }else $('saved').textContent='Session only'
- toast(key==='Cloud Racer'?'Drag to orbit · Pinch to zoom': 'Draw on the sheet with your pen · One finger orbits',3800)
+async function open(key){
+ const [info,data]=await Promise.all([read(db,'library',key),read(db,'docs',key)])
+ if(!info||!data)throw Error('Project unavailable. Refresh the library.')
+ enter(info,data)
 }
+function enter(info,data){
+ cancel();saving++
+ item=info;current=info.name;history=[];future=[];doc=data
+ $('library').hidden=true;$('editor').hidden=false
+ S.restore(data.camera)
+ $('name').textContent=current;setTool('pen');draw()
+ $('saved').textContent=db?'Saved locally':'Session only'
+ if(db)localStorage.setItem('arcline-active',current)
+ toast(current==='Cloud Racer'?'Drag to orbit · Pinch to zoom':'Draw with your pen · One finger orbits',3000)
+}
+async function goHome(){
+ if(!db||draft)return
+ if(await save()){
+  doc=null;current=null;history=[];future=[]
+  S.paint([]);S.showGuide(null)
+  lib.show()
+ }
+}
+$('backHome').onclick=goHome
 function popup(anchor,items){
- const b=$(anchor).getBoundingClientRect()
+ const b=(typeof anchor==='string'?$(anchor):anchor).getBoundingClientRect()
  menu.replaceChildren()
  for(let [label,action] of items){
- let el=document.createElement('button');el.textContent=label;el.onclick=()=>{menu.hidden=true;action()};menu.append(el)
+ let el=document.createElement('button');el.textContent=label;el.classList.toggle('danger',label==='Delete');el.onclick=()=>{menu.hidden=true;action()};menu.append(el)
  }
  menu.hidden=false
  menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,b.left))+'px'
@@ -63,10 +77,9 @@ document.addEventListener('pointerdown',e=>{
  if(draft?.type==='pen'&&e.pointerType==='touch'&&e.target!==canvas){e.preventDefault();e.stopPropagation();return}
  if(!menu.contains(e.target))menu.hidden=true
 },true)
-$('files').onclick=async()=>{
- const names=db?await new Promise(ok=>{const r=db.transaction('docs').objectStore('docs').getAllKeys();r.onsuccess=()=>ok(r.result)}):[]
- popup('files',[['＋ New sketch',newDoc],['Export project',exportCurrent],['Import project',()=>$('backup').click()],...[...new Set([current,...names.reverse(),'Cloud Racer'])].map(k=>[(k===current?'✓ ':'')+k,()=>open(k)])])
-}
+$('files').onclick=()=>popup('files',[
+ ['Project library',goHome],['＋ New sketch',newDoc],['Export project',exportCurrent],['Import project',()=>$('backup').click()]
+])
 function exportCurrent(){
  try{
   downloadProject(current,{...doc,camera:S.cameraState()})
@@ -80,12 +93,22 @@ $('backup').onchange=async e=>{
  if(!db){toast('Device storage unavailable. Enable storage to import.',5000);return}
  try{
   const {name,data}=await readProject(file)
-  const key=await storeCopy(db,name,data)
-  await open(key,false,data)
-  toast('Imported as '+key,3500)
+  const copy=await create(db,name,data,lib.folder())
+  enter(copy,data)
+  toast('Imported as '+copy.name,3500)
  }catch(err){toast(err.message,5000)}
 }
-async function newDoc(){let name='Sketch '+new Date().toLocaleTimeString('en-GB');while(db&&await record(name))name+='+';open(name,true)}
+async function newDoc(){
+ try{
+  const name='Sketch '+new Date().toLocaleTimeString('en-GB')
+  const old=S.cameraState()
+  S.home()
+  const data={strokes:[],guide:S.makeGuide('Plane'),camera:S.cameraState()}
+  S.restore(old)
+  const info=db?await create(db,name,data,lib.folder()):{name}
+  enter(info,data)
+ }catch(err){toast(err.message,5000)}
+}
 $('add').onclick=newDoc
 $('undo').onclick=()=>step(history,future);$('redo').onclick=()=>step(future,history)
 function setTool(t){
@@ -240,18 +263,23 @@ canvas.onwheel=e=>{e.preventDefault();if(!draft)S.panZoom(e.clientX,e.clientY,e.
 window.addEventListener('blur',cancel)
 window.addEventListener('resize',()=>{menu.hidden=true;cancel()})
 window.onkeydown=e=>{
- if($('intro').open||draft||e.target.tagName==='INPUT')return
+ if(!doc||$('intro').open||draft||e.target.tagName==='INPUT')return
  const k=e.key.toLowerCase()
  if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
  else if(!e.ctrlKey&&!e.metaKey&&['p','e','g'].includes(k))setTool({p:'pen',e:'erase',g:'guide'}[k])
 }
+S.home(true)
+const example={strokes:racer(),guide:null,camera:S.cameraState()}
 try{
- db=await new Promise((ok,fail)=>{
- const r=indexedDB.open('arcline',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs')
- r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)
- })
- await open(localStorage.getItem('arcline-active')||'Cloud Racer')
-}catch(err){console.error(err);db=null;await open('Cloud Racer');toast('Storage unavailable · Session only',0)}
+ db=await connect(example,()=>toast('Close other Arcline tabs to finish the library upgrade.',0))
+ db.onversionchange=()=>{db.close();toast('Reload Arcline to update the library.',0)}
+ lib=library(db,{open,start:newDoc,toast,popup})
+ lib.show()
+}catch(err){
+ console.error(err);db=null
+ enter({name:'Cloud Racer'},example)
+ toast('Storage unavailable · Session only',0)
+}
 const statusLine=$('offline')
 statusLine.textContent='Offline mode unavailable. Use HTTPS in a supported browser.'
 if('serviceWorker' in navigator&&isSecureContext){
@@ -265,5 +293,3 @@ if('serviceWorker' in navigator&&isSecureContext){
    statusLine.textContent='Ready offline · Sketches stay on this device. Clearing site data removes them.'
  }).catch(()=>{statusLine.textContent='Offline setup failed. Reopen online and try again.'})
 }
-
-

@@ -58,19 +58,3 @@ export async function readProject(file){
  requireValid(name)
  return {name,data:validate(parsed)}
 }
-
-// Use a single read/write transaction so simultaneous imports cannot overwrite a sketch.
-export function storeCopy(db,name,data){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction('docs','readwrite'),store=tx.objectStore('docs')
-  let key=name
-  const keys=store.getAllKeys()
-  keys.onsuccess=()=>{
-   const names=new Set(keys.result)
-   for(let i=1;names.has(key);i++)key=name+' ('+i+')'
-   store.add(data,key)
-  }
-  tx.oncomplete=()=>resolve(key)
-  tx.onabort=()=>reject(new Error('Could not save this copy. Check device storage.'))
- })
-}
