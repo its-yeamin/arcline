@@ -31,7 +31,7 @@ export function library(db,{open,start,toast,popup}){
     const data=await read(db,'docs',item.name)
     if(token!==generation||$('library').hidden)return
     if(!data)continue
-    item.preview=cover(data)
+    item.preview=await cover(data)
     for(const img of document.querySelectorAll('#library img[data-key]'))if(img.dataset.key===item.id)img.src=item.preview
     await cacheImage(db,item,item.preview)
    }catch(e){console.warn('Preview unavailable',e)}

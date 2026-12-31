@@ -40,7 +40,7 @@ function dragHandle(b,index,reorder){
   }
  }
 }
-export function stagePanel({state,edit,activate,toast,pick,saveGuide,useGuide,hideBrush}){
+export function stagePanel({state,edit,activate,toast,pick,saveGuide,useGuide,hideBrush,imageAction}){
  const panel=$('stagePanel'),rows=$('rows'),actions=$('groupActions'),tabs=[...$('stageTabs').children]
  const marked=new Set()
  let tab=0,last=null
@@ -72,14 +72,41 @@ export function stagePanel({state,edit,activate,toast,pick,saveGuide,useGuide,hi
   rows.replaceChildren();actions.replaceChildren()
   tabs.forEach((b,i)=>b.classList.toggle('on',i===tab))
   $('newGroup').hidden=tab!==0
+  $('importImage').hidden=tab!==1
+  $('importImage').onclick=()=>imageAction('import')
   if(tab===1){
+   for(const [i,ref] of (doc.images||[]).entries()){
+    const card=document.createElement('article')
+    card.className='resource'
+    const header=document.createElement('header'),thumb=new Image()
+    thumb.src=ref.data;thumb.alt=''
+    const run=(action,value)=>imageAction(action,i,value)
+    const name=button(ref.name,()=>run('rename'),'Rename '+ref.name)
+    header.append(thumb,name,button('',()=>run('delete'),'Remove '+ref.name,'trash'))
+    const modes=document.createElement('div')
+    for(const [action,label] of [['trace','Trace'],['view','View'],['hidden','Hide'],['board','Board'],['place','Place']]){
+     const b=button(label,()=>run(action))
+     b.classList.toggle('on',ref.mode===action)
+     modes.append(b)
+    }
+    const label=document.createElement('label'),slider=document.createElement('input'),out=document.createElement('output')
+    slider.type='range';slider.min=0;slider.max=100;slider.value=ref.opacity
+    slider.setAttribute('aria-label','Opacity of '+ref.name)
+    out.textContent=ref.opacity+'%'
+    slider.oninput=()=>{out.textContent=slider.value+'%';run('preview',+slider.value)}
+    slider.onchange=()=>run('opacity',+slider.value)
+    slider.onpointercancel=()=>run('preview',ref.opacity)
+    label.append('Opacity',slider,out)
+    card.append(header,modes,label);rows.append(card)
+   }
    if(doc.guide)rows.append(button('Save '+doc.guide.kind+' guide',saveGuide))
    for(const [i,g] of (doc.surfaces||[]).entries()){
     const row=document.createElement('div')
     row.append(button('Use '+(i+1)+' · '+g.kind,()=>useGuide(g)),button('',()=>edit({surfaces:doc.surfaces.filter(v=>v!==g)}),'Remove saved guide','trash'))
     rows.append(row)
    }
-   if(!rows.childElementCount)rows.textContent='Create a guide to save it here.'
+   if(!doc.images?.length)rows.append('Add a photo with + Image to trace in 3D or pin to a board.')
+   rows.scrollTop=scroll
    return
   }
   if(tab===2){
@@ -204,5 +231,5 @@ export function stagePanel({state,edit,activate,toast,pick,saveGuide,useGuide,hi
   hint.textContent=selected.size?'Tap → to move '+selected.size+' selected. Close Stage to transform.':marked.size?'Checked groups are ready to copy, merge or delete.':'Hold an eye to isolate · Check rows for batch edits'
   actions.append(hint)
  }
- return {close,clear,refresh}
+ return {close,clear,refresh,resources(){if(panel.hidden)$('openStage').click();tab=1;clear()}}
 }

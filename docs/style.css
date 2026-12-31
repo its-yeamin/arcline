@@ -357,3 +357,29 @@ dialog::backdrop{background:#22354b55}
 #eraseTip{color:#516379;padding:0 6px;font-size:12px}
 @media(max-width:710px){#eraseTools{top:132px}}
 @media(max-height:500px){#eraseTip{display:none}}
+
+/* Image references */
+#imagePlacement{left:var(--gap);top:var(--gap);width:min(235px,54vw);max-height:calc(100dvh - 100px);overflow:auto;align-items:stretch;flex-direction:column;gap:10px;padding:15px}
+#imagePlacement>*{flex-shrink:0}
+#imagePlacement b{font-size:17px}
+#imageTitle,.resource header button:first-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left}
+#imagePlacement label,.resource label,.resource header,.resource>div,#board>div{display:flex;align-items:center;justify-content:space-between}
+#imagePlacement small,#imageTitle{color:#516379}
+#imagePlacement button,.resource{background:#edf3f7}
+#imagePlacement input,#board input{margin:0;width:100%;touch-action:none}
+.resource{padding:7px;border-radius:12px;margin-bottom:8px}
+.resource header button:first-of-type{flex:1;min-width:0}
+.resource img{width:44px;height:40px;border-radius:7px;object-fit:contain;background:white}
+.resource label{padding:0 6px;gap:8px;font-size:12px;font-weight:600}
+.resource label input{flex:1;min-width:0}
+.resource output{min-width:35px;text-align:right}
+#rows .resource>div button{font-size:12px;padding:0 6px;min-width:0;flex:auto}
+#rows .resource>div button.on{background:white;color:#c53719}
+#board{left:95px;top:95px;width:280px;height:350px;max-width:96vw;max-height:95dvh;flex-direction:column;align-items:stretch;z-index:2;padding:7px}
+#board>div:not(#boardFrame),#board input{flex-shrink:0}
+#boardFrame{flex:1;min-height:0;overflow:hidden;background:#e9eff4;border-radius:9px;touch-action:none}
+#boardPhoto{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#boardResize,#gripBoard{touch-action:none;font-size:19px}
+#boardPlace{font-size:13px}
+.building #board{display:none}
+@media(max-width:710px){#board{left:8px;top:145px}#imagePlacement{padding:8px;width:180px}}

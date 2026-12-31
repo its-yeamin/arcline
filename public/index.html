@@ -72,6 +72,19 @@
  <button id="duplicate" data-i="copy" title="Duplicate"><span>Duplicate</span></button>
  <button id="reflect" title="Mirror selected strokes" data-i="mirror" hidden></button><button id="removePick" data-i="trash" title="Delete selected strokes"></button>
 </div></div>
+<aside id="imagePlacement" class="bar" hidden>
+ <b>Place image</b><span id="imageTitle"></span>
+ <small>Use the transform pad to move, rotate or scale. Orbit to check depth.</small>
+ <label for="imageAlpha">Opacity <output id="imagePercent"></output></label>
+ <input id="imageAlpha" type="range" min="0" max="100">
+ <button id="fitImage">Face current view</button><button id="pinImage">Pin to board</button>
+</aside>
+<aside id="board" class="bar" hidden>
+ <div><button id="gripBoard" title="Move reference board" data-i="move"></button><button id="lockBoard">Lock</button><button id="hideBoard" title="Hide board" data-i="x"></button></div>
+ <div id="boardFrame"><img id="boardPhoto" draggable="false" alt="Reference"></div>
+ <input type="range" id="boardAlpha" min="0" max="100" aria-label="Board opacity">
+ <div><button id="boardPlace">Place in 3D</button><button id="boardPick" data-i="sample" title="Sample image color"></button><button id="boardResize" title="Resize board">↘</button></div>
+</aside>
 <div class="bar" id="builder" hidden>
  <b id="guideTitle"></b><span id="guideTip" aria-live="polite"></span>
  <select id="guideType" aria-label="Primitive shape"><option>Cube</option><option>Pyramid</option><option>Sphere</option><option>Tube</option></select>
@@ -101,7 +114,7 @@
  <small>Reflect across world planes through the origin.</small>
 </aside>
 <aside class="bar" id="stagePanel" hidden aria-label="Stage">
- <div class="studioHead"><b>Stage</b><button id="newGroup" data-i="plus" title="Add group"></button><button id="closeStage" data-i="x" title="Close Stage"></button></div>
+ <div class="studioHead"><b>Stage</b><button id="importImage" hidden data-i="plus">Image</button><button id="newGroup" data-i="plus" title="Add group"></button><button id="closeStage" data-i="x" title="Close Stage"></button></div>
  <nav id="stageTabs"><button>Groups</button><button>Resources</button><button>Environment</button></nav>
  <div id="rows"></div>
  <div id="groupActions"></div>
@@ -110,8 +123,10 @@
 <div class="help"><span id="lens">Perspective</span><button id="info" title="Controls and shortcuts">?</button></div>
 </div>
 <section id="menu" hidden></section><div id="toast" role="status">Opening library…</div>
+<input hidden type="file" id="photoFile" accept="image/png,image/jpeg,image/webp" aria-label="Choose a reference image">
 <input hidden type="file" id="backup" aria-label="Choose an Arcline project">
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
+<p><strong>Image references</strong><br>Open Stage → Resources → + Image. Choose a photo and use the pad to position it. Done activates tracing inside its edges. The bottom × stops tracing and restores the previous guide. In Resources, choose View, Hide or Board, or tap Place to adjust the plane. Image opacity is separate from pen opacity. Each sketch holds two images. Backups include both.</p>
 <p><strong>Drawing assists</strong><br>Tap Assist on the right. Try stabilization in the scratch area. Tap the percentage shortcut to toggle or drag vertically to adjust. Tap the active Pen again for correction. Draw a line, arc or loop, or hold still before dragging a circle. Pause at a line or arc’s end to adjust it before lifting. Correction also applies to profiles and Bend.</p>
 <p>Choose mirror axes in Assist. Shift+X toggles symmetry. Use the mirror button in Select to reflect existing strokes. Copies are independent after drawing.</p>
 <p><strong>Stage</strong><br>Tap the stack icon. Tap a group to draw there, + to insert above it, or double-tap its name to rename. Tap the eye to hide, hold it to isolate, then hold again to restore visibility. Drag the handle to reorder. Hold a name or check several rows to merge, copy or delete. Select strokes on the canvas and tap the arrow beside their destination.</p>

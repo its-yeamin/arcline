@@ -1,3 +1,4 @@
+import {decode} from './reference.js'
 import {checkBrush,settings} from './brush.js'
 // v1 stores final world-space samples (x,y,z,radius), independent of screen DPI.
 const maxBytes=32*1024*1024
@@ -9,7 +10,7 @@ function requireValid(ok){
  if(!ok)throw new Error('Invalid Arcline project. Choose an intact backup.')
 }
 
-function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,activeGroup,solo}){
+function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,activeGroup,solo,images}){
  requireValid(Array.isArray(strokes))
  const ids=new Set()
  if(groups!==undefined){
@@ -48,6 +49,19 @@ function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,acti
  requireValid(finite(yaw)&&finite(pitch)&&Math.abs(pitch)<=Math.PI/2&&positive(d)&&vector(target)&&typeof flat==='boolean')
  const result={strokes:lines,guide:sheet,camera:{yaw,pitch,d,target,flat}}
  if(groups)Object.assign(result,{groups,activeGroup,...(solo!==undefined?{solo}:{})})
+ if(images!==undefined){
+  requireValid(Array.isArray(images)&&images.length<=2)
+  result.images=images.map(ref=>{
+   requireValid(ref&&typeof ref.name==='string'&&ref.name.trim()&&ref.name.length<=80)
+   const {name,data,aspect,mode,matrix,opacity}=ref
+   requireValid(typeof data==='string'&&data.length<=12*1024*1024&&/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/.test(data))
+   requireValid(positive(aspect)&&['trace','view','hidden','board'].includes(mode))
+   requireValid(Number.isInteger(opacity)&&opacity>=0&&opacity<=100)
+   requireValid(vector(matrix,16)&&matrix[3]===0&&matrix[7]===0&&matrix[11]===0&&matrix[15]===1)
+   return {name,data,aspect,mode,matrix,opacity}
+  })
+  for(const mode of ['trace','board'])requireValid(images.filter(r=>r.mode===mode).length<=1)
+ }
  if(activeBrush!==undefined){
   requireValid(checkBrush(activeBrush))
   result.activeBrush=settings(activeBrush)
@@ -113,5 +127,7 @@ export async function readProject(file){
  requireValid(typeof parsed.name==='string'&&parsed.name.trim().length>0)
  const name=parsed.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,80)
  requireValid(name)
- return {name,data:validate(parsed)}
+ const data=validate(parsed)
+ if(data.images)try{await Promise.all(data.images.map(decode))}catch{requireValid(false)}
+ return {name,data}
 }

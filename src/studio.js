@@ -161,6 +161,7 @@ export function studio({persist,pen,toast}){
    hide();current={...(data.activeBrush||defaults)};presets=data.presets||[]
    lastPressure='Size';$('presetName').value='';list();refresh()
   },
+  color(color){pen();update({color})},
   sample(s){
    if(!s)return
    const width=Math.max(1,Math.min(100,Math.round(2*s.p[3]/worldPixel())))

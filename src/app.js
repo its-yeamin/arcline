@@ -1,3 +1,5 @@
+import {board} from './board.js'
+import {importImage,fitted,placement} from './reference.js'
 import {aidPanel} from './aid-panel.js'
 import {stabilize,track,corrected,reflections} from './assist.js'
 import {grouped,visible,shown} from './groups.js'
@@ -27,11 +29,14 @@ const brushes=studio({
 })
 const selecting=()=>tool==='select'||tool==='subtract'
 let ink=[]
+const tracing=()=>doc?.images?.find(r=>r.mode==='trace')
+const showBoard=board(imageAction,color=>brushes.color(color),toast)
 const stage=stagePanel({
+ imageAction,
  state:()=>({doc,selected}),toast,edit,
  activate(change){doc={...doc,...change};draw();save()},
  pick(lines){setTool('select');choose(new Set(lines))},
- saveGuide:keepGuide,useGuide:guide=>{edit({guide});setTool('pen')},
+ saveGuide:keepGuide,useGuide:guide=>{if(tracing())return traceWarning();edit({guide});setTool('pen')},
  hideBrush:()=>brushes.hide()
 })
 const aids=aidPanel(toast,()=>{stage.close();brushes.hide()},S.flashAxes)
@@ -52,7 +57,7 @@ function selectionUI(lines=selected){
  $('guideTools').hidden=tool!=='guide'
  $('bend').disabled=!doc?.guide
  $('surface').hidden=enabled
- $('close').hidden=enabled||!doc?.guide
+ $('close').hidden=enabled||(!doc?.guide&&!tracing())
  $('polarity').textContent=tool==='subtract'?'Deselect':'Select'
  $('select').classList.toggle('on',enabled)
  $('editor').classList.toggle('selecting',enabled)
@@ -100,8 +105,9 @@ function draw(){
   selected=new Set([...selected].filter(s=>allowed.has(s)))
  }
  stage.refresh()
- S.paint(ink,selected);S.showGuide(doc.guide)
- $('surface').lastChild.textContent=doc.guide?doc.guide.kind+' guide':'Add guide'
+ S.paint(ink,selected);S.showGuide(tracing()?null:doc.guide)
+ S.showImages(doc.images);showBoard(doc.images)
+ $('surface').lastChild.textContent=tracing()?'Tracing image':doc.guide?doc.guide.kind+' guide':'Add guide'
  $('close').hidden=!doc.guide;$('undo').disabled=!history.length;$('redo').disabled=!future.length
  selectionUI()
 }
@@ -138,7 +144,7 @@ async function goHome(){
  if(!db||draft)return
  if(await save()){
   stage.close();ink=[];doc=null;current=null;history=[];future=[];selected=new Set()
-  S.paint([]);S.showGuide(null)
+  S.paint([]);S.showGuide(null);S.showImages();showBoard()
   lib.show()
  }
 }
@@ -227,6 +233,7 @@ $('partial').onclick=()=>{vacuum=false;eraseUI()}
 $('vacuum').onclick=()=>{vacuum=true;eraseUI()}
 canvas.onpointerleave=()=>{cursor.hidden=true}
 function setTool(t){
+ if(t==='guide'&&tracing())return traceWarning()
  stage.clear()
  if(session)return
  if(t!=='pen')brushes.hide()
@@ -251,8 +258,72 @@ $('select').onclick=()=>{
  setTool(tool==='select'?'subtract':'select')
  toast(tool==='select'?'Sweep across strokes to add · Tap Select again to subtract':'Sweep across strokes to remove',1900)
 }
+function traceWarning(){toast('Tap × beside Tracing image before making a guide.')}
+function fit(ref){return fitted(ref,S.activeCamera(),S.view.target,S.worldPixel())}
+function storeImage(index,ref){
+ const images=(doc.images||[]).map(r=>r.mode===ref.mode&&['trace','board'].includes(ref.mode)?{...r,mode:'view'}:r)
+ images[index]=ref
+ edit({images})
+}
+function placeImage(index,ref){
+ stage.close();aids.hide();brushes.hide();setTool('pen')
+ S.showGuide(null)
+ session=placement(ref,index,doc.images||[],controls,S.showImages,fit,result=>{
+  session=null
+  if(result){
+   storeImage(index,result)
+   toast(result.mode==='board'?'Drag the board handle to move · Pinch to zoom':'Trace inside the blue border · × stops tracing')
+  }else draw()
+ })
+}
+function imageAction(action,i,value){
+ if(session||draft||!doc)return
+ const images=doc.images||[],ref=images[i]
+ if(action==='import'){
+  if(images.length>=2)return toast('Two images per sketch · Remove a reference to add another')
+  $('photoFile').click()
+  return
+ }
+ if(!ref)return
+ if(action==='place'){
+  placeImage(i,{...ref,mode:'trace',matrix:ref.mode==='board'?fit(ref):ref.matrix})
+  return
+ }
+ if(action==='preview'){
+  if(ref.mode==='board')$('boardPhoto').style.opacity=value/100
+  else S.showImages(images.map((r,j)=>i===j?{...r,opacity:value}:r))
+  return
+ }
+ if(action==='delete'){
+  if(confirm('Remove '+ref.name+'? Traced strokes will stay.'))edit({images:images.filter((_,j)=>i!==j)})
+  return
+ }
+ if(action==='rename'){
+  const name=prompt('Image name',ref.name)?.trim().slice(0,80)
+  if(name)storeImage(i,{...ref,name})
+  return
+ }
+ if(action==='opacity'){storeImage(i,{...ref,opacity:value});return}
+ setTool('pen')
+ storeImage(i,{...ref,mode:action})
+ if(action==='trace'||action==='board')stage.close()
+}
+$('photoFile').onchange=async e=>{
+ const file=e.target.files[0],owner=item
+ e.target.value=''
+ if(!file)return
+ try{
+  toast('Preparing reference…',0)
+  const ref=await importImage(file)
+  if(!doc||owner!==item)return
+  const index=doc.images?.length||0
+  if(session||draft||index>=2)return toast('Finish the current action and try importing again.')
+  placeImage(index,{...ref,matrix:fit(ref)})
+ }catch(err){toast(err.message,4500)}
+}
 function startGuide(kind){
  if(session||draft)return
+ if(tracing())return traceWarning()
  if(kind==='Bend'&&!doc.guide){toast('Add a guide before bending.');return}
  if(kind==='Loft'&&ink.length<2){toast('Draw at least two strokes before lofting.');return}
  aids.hide();stage.close();setTool('guide');toast('')
@@ -286,14 +357,15 @@ function listGuides(){
 $('bend').onclick=()=>startGuide('Bend')
 $('loft').onclick=()=>startGuide('Loft')
 $('shapes').onclick=()=>popup('shapes',primitiveItems)
-$('surface').onclick=()=>popup('surface',[
+$('surface').onclick=()=>tracing()?stage.resources():popup('surface',[
+ ['Import image',()=>imageAction('import')],
  ...(doc.guide?[['Save guide',keepGuide]]:[]),
  ...(doc.surfaces?.length?[['Saved guides ('+doc.surfaces.length+')',listGuides]]:[]),
  ['View-facing plane',()=>place('Plane')],['Draw a curved guide',()=>setTool('guide')],
  ['Bend',()=>startGuide('Bend')],['Loft',()=>startGuide('Loft')],...primitiveItems,['Free ink at view depth',closeGuide]])
 function place(kind){edit({guide:S.makeGuide(kind)});setTool('pen')}
 function closeGuide(){if(doc.guide)edit({guide:null});setTool('pen');toast('Free ink · strokes land at orbit depth')}
-$('close').onclick=closeGuide
+$('close').onclick=()=>tracing()?imageAction('view',doc.images.indexOf(tracing())):closeGuide()
 $('home').onclick=()=>S.home(current==='Cloud Racer')
 $('axis').onclick=S.snap
 $('grid').onclick=()=>$('grid').classList.toggle('on',S.toggleFloor())
@@ -417,7 +489,7 @@ function commit(){
  const a=points[0],b=points.at(-1)
  S.orbit(-105,Math.abs(a[1]-b[1])<.45?85:35);save();toast('Guide ready · Draw on the blue sheet');return
  }
- if(!d.lines.length){toast('Outside the guide · Draw on the blue area');return}
+ if(!d.lines.length){toast(tracing()?'Trace inside the image border':'Outside the guide · Draw on the blue area');return}
  for(let {p,flow} of d.lines)if(p.length===4){p.push(p[0]+p[3]*.1,p[1],p[2],p[3]);if(flow)flow.push(flow[0])}
  for(const line of d.lines)line.group=doc.activeGroup
  edit({strokes:doc.strokes.concat(mirrored(d.lines))})

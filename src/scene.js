@@ -1,3 +1,4 @@
+import {referenceLayer} from './reference.js'
 import {eraser} from './eraser.js'
 import {visible} from './groups.js'
 import {geometryFor} from './surfaces.js'
@@ -6,6 +7,8 @@ import {inkMaterials} from './ink.js'
 import * as T from 'three'
 const V=T.Vector3, scene=new T.Scene(),ray=new T.Raycaster(),Y=new V(0,1,0)
 const canvas=document.querySelector('#stage'),axis=document.querySelector('#axis')
+const references=referenceLayer(scene,render)
+export const showImages=references.sync
 let gpu
 try{gpu=new T.WebGLRenderer({canvas,alpha:true,antialias:true})}
 catch(error){document.querySelector('#toast').textContent='WebGL 2 is unavailable. Try Chrome with hardware acceleration enabled.';throw error}
@@ -114,6 +117,7 @@ export function transformPreview(matrix){
 export function activeCamera(){return camera}
 export function preview(strokes){draft=replace(draft,strokes);render()}
 const floor=new T.GridHelper(80,100,0x829bad,0x99acba)
+floor.renderOrder=-3
 floor.position.y=-1.38;floor.material.transparent=true;floor.material.opacity=.29;floor.material.depthWrite=false
 scene.add(floor);scene.fog=new T.FogExp2(0xeaf0f5,.05)
 export function toggleFloor(){floor.visible=!floor.visible;render();return floor.visible}
@@ -148,14 +152,18 @@ export function brushPreview(target,strokes){
  }
 }
 // Draw a library cover with the saved camera, without the editor's guide or cursor.
-export function cover(data){
+export async function cover(data){
+ const temp=new T.Scene()
+ const refs=referenceLayer(temp,()=>{})
+ refs.sync(data.images,-2)
+ await refs.ready()
  const {yaw,pitch,d,target,flat}=data.camera
  const h=d*Math.tan(Math.PI/10),aspect=1.5
  const cam=flat?new T.OrthographicCamera(-h*aspect,h*aspect,h,-h,.01,500):new T.PerspectiveCamera(36,aspect,.01,500)
  const center=new V().fromArray(target)
  cam.position.setFromSphericalCoords(d,Math.PI/2-pitch,yaw).add(center)
  cam.lookAt(center)
- const temp=new T.Scene(),mesh=new T.Mesh(geometry(visible(data)),inkMaterials)
+ const mesh=new T.Mesh(geometry(visible(data)),inkMaterials)
  temp.add(mesh)
  const thumb=document.createElement('canvas')
  thumb.width=480;thumb.height=320
@@ -170,6 +178,7 @@ export function cover(data){
  }finally{
   gpu.setViewport(0,0,innerWidth,innerHeight)
   mesh.geometry.dispose()
+  refs.sync()
   render()
  }
 }
@@ -221,7 +230,10 @@ export function panZoom(x,y,nx,ny,factor){
  view.d=T.MathUtils.clamp(view.d*factor,.45,100);update()
  view.target.add(p.sub(onPlane(nx,ny)));update()
 }
-export function hit(x,y){return sheet?cast(x,y).intersectObject(sheet,false)[0]?.point:onPlane(x,y)}
+export function hit(x,y){
+ const surface=references.target||sheet
+ return surface?cast(x,y).intersectObject(surface,false)[0]?.point:onPlane(x,y)
+}
 export function worldPixel(){return 2*view.d*Math.tan(Math.PI/10)/innerHeight}
 // The camera stays fixed during a selection sweep. Project once per gesture.
 function projected(strokes,padding){
@@ -253,7 +265,7 @@ export function picker(strokes,ignoreGuide=false){
     const u=ax+dx*t,v=ay+dy*t,z=T.MathUtils.lerp(p[i-2],p[i+2],t)
     const d=Math.hypot(u-x,v-y)-T.MathUtils.lerp(p[i-1],p[i+3],t)
     if(z<camera.near||z>camera.far||d>0||d>score+.1||(Math.abs(d-score)<.1&&z>depth))continue
-    if(sheet&&!ignoreGuide){
+    if((sheet||references.target)&&!ignoreGuide){
      const point=hit(u,v)
      if(point&&-point.applyMatrix4(camera.matrixWorldInverse).z+scale*2<z)continue
     }
@@ -265,7 +277,7 @@ export function picker(strokes,ignoreGuide=false){
 }
 export function beginErase(strokes,radius,vacuum){
  const epsilon=worldPixel()*2
- const shield=sheet?(x,y,z)=>{
+ const shield=(sheet||references.target)?(x,y,z)=>{
   const point=hit(x,y)
   return point&&-point.applyMatrix4(camera.matrixWorldInverse).z+epsilon<z
  }:null

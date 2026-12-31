@@ -10,6 +10,17 @@ Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house 
 - Choose **New folder** and move projects into it, or open a folder before creating or importing a project. Folders are one level deep. Deleting a folder keeps all its drawings in All projects.
 - Search by name in the current view, sort by name or last modification, or choose **Recent** for the last twelve projects. Backups cover one sketch each. Folder membership is local.
 
+## Image references
+
+Open **Stage → Resources → + Image** or use **Import image** from the bottom guide menu. Choose a local PNG, JPEG or WebP (up to 32 MiB). Each sketch holds two images, including hidden images and the board. The app fits a copy to 2048 pixels on its longest edge and stores it in the sketch. Your original stays unchanged.
+
+1. **Place in 3D** — the plane starts facing the camera at the orbit target. Use Move, Rotate or Scale on the pad and drag one finger on the canvas to orbit. Choose Scale → All to preserve aspect ratio. Face current view resets placement. Set opacity, then tap Done. Cancel leaves the project unchanged.
+2. **Trace** — draw inside the blue border. Leaving and re-entering the image splits the stroke. Image opacity is independent of brush opacity, and even a fully faded image accepts strokes. One image can be drawable at a time. Tap × beside Tracing image to return to the previous guide.
+3. **Manage** — tap Tracing image or open Stage → Resources. Trace activates a plane, View keeps it visible without tracing and Hide conceals it. Place repositions it. Tap its name to rename or the trash icon to remove. Finished ink stays in world space when a reference changes.
+4. **Floating board** — choose Pin to board during placement or Board in Resources. Drag the move handle, resize at the lower right, pan or pinch inside the frame, and double-tap to reset the zoom. Use the pipette and tap an image pixel to set ink color. Lock disables board adjustments. Place in 3D converts it to a camera-facing plane. One board is shown at a time. Its frame position, lock and zoom are temporary.
+
+References are stored locally. **Exported backups include the image pixels and filenames, even for hidden references.** Remove private references from a copy before sharing. The combined backup limit remains 32 MiB.
+
 ## Erase and Vacuum
 
 Tap **Erase** or press **E** to enter Partial mode. Repeat to switch between Partial and Vacuum, or use the two buttons in the eraser panel. The Size slider adjusts the ring diameter from 2 to 160 screen pixels. It remembers your setting on this device independently of brush width.
@@ -36,7 +47,7 @@ Open the stack icon near Undo and Redo. Older sketches open in Group 1. Groups o
 - **Visibility** — tap the eye to hide or show. Hidden ink is excluded from selection, erasing, sampling, Loft and thumbnails. Show a hidden active group before drawing. Hold the eye or use Solo to isolate. Tap another name to switch solo, then End solo to restore prior visibility.
 - **Batch edits** — check rows or hold a name and tap more names. Duplicate creates copies at the top in the same 3D positions. Merge combines checked groups into one visible top group. Delete asks for confirmation. Without checks, actions target the active row. Undo and Redo include group edits.
 - **Move strokes** — sweep in Select mode or use Select ink on one or more groups. Tap the arrow beside the destination eye. A hidden destination conceals transferred ink. Close Stage to use the transform pad.
-- **Resources** lists saved guides and lets you save the current one. **Environment** provides floor grid, projection and view reset controls.
+- **Resources** manages images and lists saved guides and lets you save the current one. **Environment** provides floor grid, projection and view reset controls.
 - Sketches store up to 512 groups. Project backups include membership, row order, active group, visibility and solo. Use an updated Arcline installation to preserve groups when editing backups.
 
 ## Try it
@@ -85,7 +96,7 @@ Keyboard shortcuts include W or V for selection polarity, Ctrl+A for all visible
 
 Tap the project name at the upper left and choose **Export project**. Check Downloads for the **.arcline.json** file and copy it to another device or backup location. Export each drawing separately. On a new device, choose **Import project** from the same menu and select the file. The app validates it before adding a new editable project. Repeated names get a numbered suffix. Neither action requires an internet connection.
 
-The version 1 JSON file includes the name, stroke colors, world positions and radii, current guide and camera. Undo history and tool preferences stay out of the file. Limits are 32 MiB, 300,000 stroke samples and 100,000 guide points. The file is unencrypted. Changes made after export require a new backup.
+The version 1 JSON file includes the name, stroke colors, world positions and radii, current guide, images and camera. Undo history and tool preferences stay out of the file. Limits are 32 MiB, 300,000 stroke samples and 100,000 guide points. The file is unencrypted. Changes made after export require a new backup.
 
 Sketches stay in IndexedDB for the specific origin and browser profile. A new hostname, protocol or port opens a different library. Clearing site data or eviction can lose work. There is no automatic cloud sync or multi-tab conflict detection. Avoid editing the same sketch in multiple tabs.
 
