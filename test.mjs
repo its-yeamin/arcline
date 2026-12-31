@@ -1,5 +1,6 @@
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 try{
 const page=await browser.newPage({viewport:{width:1200,height:760},hasTouch:true})
@@ -67,6 +68,47 @@ assert((await read()).strokes.length<4)
 console.log('PASS simulated pressure, palm, orbit, two touches, finger ink, cancellation, erase')
 await page.setViewportSize({width:800,height:1200})
 await page.screenshot({path:'portrait.png'})
+async function backup(){
+ await page.click('#files')
+ const event=page.waitForEvent('download')
+ await page.getByText('Export project',{exact:true}).click()
+ const file=await event
+ assert.match(file.suggestedFilename(),/\.arcline\.json$/)
+ return {name:file.suggestedFilename(),mimeType:'application/json',buffer:await readFile(await file.path())}
+}
+async function restore(file,expected){
+ await page.click('#files')
+ const event=page.waitForEvent('filechooser')
+ await page.getByText('Import project',{exact:true}).click()
+ await (await event).setFiles(file)
+ await page.locator('#toast').filter({hasText:expected}).waitFor({timeout:5000})
+}
+const original=await read(),file=await backup(),parsed=JSON.parse(file.buffer)
+assert.deepEqual(parsed.strokes,original.strokes)
+assert.deepEqual(parsed.camera,original.camera)
+const active=()=>page.locator('#name').textContent()
+for(const buffer of [Buffer.from('{'),Buffer.from(JSON.stringify({...parsed,strokes:[{color:'#000000',p:[1]}]}))]){
+ await restore({...file,buffer},'Invalid Arcline')
+ assert.equal(await active(),parsed.name)
+ assert.deepEqual(await read(),original)
+}
+await restore({...file,buffer:Buffer.from(JSON.stringify({...parsed,version:99}))},'Unsupported backup')
+await restore(file,'Imported as')
+assert.equal(await active(),parsed.name+' (1)')
+assert.deepEqual(await read(),original)
+await drag(540,480,570,510)
+assert((await read()).strokes.length>original.strokes.length)
+await restore(file,'Imported as')
+assert.equal(await active(),parsed.name+' (2)')
+await page.reload()
+await page.waitForSelector('#saved:text("Saved locally")')
+assert.deepEqual(await read(),original)
+await page.click('#files')
+await page.getByText(parsed.name,{exact:true}).last().click()
+await page.waitForFunction(name=>document.querySelector('#name').textContent===name,parsed.name)
+assert.deepEqual(await read(),original)
+assert.deepEqual(errors,[])
+console.log('PASS offline download, invalid files, repeated imports, editing, reload and original preservation')
 
 }finally{await browser.close()}
 

@@ -13,10 +13,12 @@
 <div class="status"><span id="saved">Loading…</span></div>
 <div class="help"><span id="lens">Perspective</span><button id="info" title="Controls and shortcuts">?</button></div>
 <section id="menu" hidden></section><div id="toast" role="status">Opening sketch…</div>
+<input hidden type="file" id="backup" aria-label="Choose an Arcline project">
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
 <p><strong>Start a sketch</strong><br>New sketch opens a flat sheet facing you. Draw with your S Pen or mouse. Turn on Finger draw to ink with one finger.</p>
 <p><strong>Move around</strong><br>Drag one finger to orbit. Slide two to pan or pinch to zoom. Double-tap to snap. With Finger draw on, use two fingers for pan and zoom. Right-drag or Shift-drag orbits, middle-drag pans and the wheel zooms.</p>
 <p><strong>Make a curved guide</strong><br>Choose Guide and trace a profile. The camera turns to reveal the sheet. Use Pen to draw on either side. Close it with × to leave the marks in space. Add another surface from the bottom bar.</p>
 <p><strong>Edit</strong><br>Erase removes whole strokes. Tap the width number to adjust it. Toggle the nib for pressure. P / G / E switch tools. Ctrl+Z undoes and Ctrl+Shift+Z redoes.</p>
+<p><strong>Project backups</strong><br>Tap the project name → Export project. Keep the .arcline.json file somewhere safe. Import project opens an editable copy with the strokes, guide and view. Undo history stays in the current session.</p>
 <p id="offline"></p></dialog>
 <script type="module" src="./app.js"></script></body></html>

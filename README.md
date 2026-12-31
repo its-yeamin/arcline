@@ -15,7 +15,13 @@
 
 Plain HTTP over Wi-Fi is for live testing. For installation and offline launch serve the contents of dist from a trusted HTTPS static host with correct application/wasm MIME type. All assets use relative paths. Open it online in Chrome, then choose Add to Home screen and Install if offered. After the first online load, close, disconnect and reopen. Alternatively, with Android platform tools and an authorized USB debugging connection run adb reverse tcp:4174 tcp:4174 and visit http://localhost:4174/ on the tablet while npm start is running on the PC. Remove the mapping with adb reverse --remove tcp:4174 when finished.
 
-Sketches stay in IndexedDB for the specific origin and browser profile. A new hostname, protocol or port opens a different library. Clearing site data or eviction can lose work. No backup exporter, sync or multi-tab conflict detection yet. Avoid opening the same sketch in multiple tabs. Undo history is in memory only. Use test artwork.
+## Back up and reopen a project
+
+Tap the project name at the upper left and choose **Export project**. Check Downloads for the **.arcline.json** file and copy it to another device or backup location. Export each drawing separately. On a new device, choose **Import project** from the same menu and select the file. The app validates it before adding a new editable project. Repeated names get a numbered suffix. Neither action requires an internet connection.
+
+The version 1 JSON file includes the name, stroke colors, world positions and radii, current guide and camera. Undo history and tool preferences stay out of the file. Limits are 32 MiB, 300,000 stroke samples and 100,000 guide points. The file is unencrypted. Changes made after export require a new backup.
+
+Sketches stay in IndexedDB for the specific origin and browser profile. A new hostname, protocol or port opens a different library. Clearing site data or eviction can lose work. There is no automatic cloud sync or multi-tab conflict detection. Avoid editing the same sketch in multiple tabs.
 
 ## Development
 

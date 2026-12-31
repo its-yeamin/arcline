@@ -1,4 +1,5 @@
 import './icons.js'
+import {downloadProject,readProject,storeCopy} from './project.js'
 import {racer} from './sample.js'
 import * as S from './scene.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),menu=$('menu')
@@ -34,14 +35,17 @@ function step(from,to){
  if(!from.length||draft)return
  to.push(doc);doc=from.pop();draw();save()
 }
-async function open(key,fresh=false){
- cancel();let data=db&&!fresh?await record(key):null
+async function open(key,fresh=false,copy=null){
+ cancel();let data=copy||(db&&!fresh?await record(key):null)
  current=key;history=[];future=[]
  S.home(key==='Cloud Racer')
  S.restore(data?.camera)
  doc=data||{strokes:key==='Cloud Racer'?racer():[],guide:key==='Cloud Racer'?null:S.makeGuide('Plane')}
  $('name').textContent=key;setTool('pen');draw()
- if(db){localStorage.setItem('arcline-active',key);save()}else $('saved').textContent='Session only'
+ if(db){
+  localStorage.setItem('arcline-active',key)
+  if(copy){saving++;$('saved').textContent='Saved locally'}else save()
+ }else $('saved').textContent='Session only'
  toast(key==='Cloud Racer'?'Drag to orbit · Pinch to zoom': 'Draw on the sheet with your pen · One finger orbits',3800)
 }
 function popup(anchor,items){
@@ -52,7 +56,8 @@ function popup(anchor,items){
  }
  menu.hidden=false
  menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,b.left))+'px'
- menu.style.top=(b.top<innerHeight/2?b.bottom+10:b.top-menu.offsetHeight-10)+'px'
+ menu.style.top=Math.max(4,Math.min(innerHeight-menu.offsetHeight-4,b.top<innerHeight/2?b.bottom+10:b.top-menu.offsetHeight-10))+'px'
+ menu.scrollTop=0
 }
 document.addEventListener('pointerdown',e=>{
  if(draft?.type==='pen'&&e.pointerType==='touch'&&e.target!==canvas){e.preventDefault();e.stopPropagation();return}
@@ -60,7 +65,25 @@ document.addEventListener('pointerdown',e=>{
 },true)
 $('files').onclick=async()=>{
  const names=db?await new Promise(ok=>{const r=db.transaction('docs').objectStore('docs').getAllKeys();r.onsuccess=()=>ok(r.result)}):[]
- popup('files',[['＋ New sketch',newDoc],...[...new Set([current,...names.reverse(),'Cloud Racer'])].map(k=>[(k===current?'✓ ':'')+k,()=>open(k)])])
+ popup('files',[['＋ New sketch',newDoc],['Export project',exportCurrent],['Import project',()=>$('backup').click()],...[...new Set([current,...names.reverse(),'Cloud Racer'])].map(k=>[(k===current?'✓ ':'')+k,()=>open(k)])])
+}
+function exportCurrent(){
+ try{
+  downloadProject(current,{...doc,camera:S.cameraState()})
+  toast('Download requested · Check Downloads for your .arcline.json file')
+ }catch(err){toast(err.message,5000)}
+}
+$('backup').onchange=async e=>{
+ const file=e.target.files[0]
+ e.target.value=''
+ if(!file)return
+ if(!db){toast('Device storage unavailable. Enable storage to import.',5000);return}
+ try{
+  const {name,data}=await readProject(file)
+  const key=await storeCopy(db,name,data)
+  await open(key,false,data)
+  toast('Imported as '+key,3500)
+ }catch(err){toast(err.message,5000)}
 }
 async function newDoc(){let name='Sketch '+new Date().toLocaleTimeString('en-GB');while(db&&await record(name))name+='+';open(name,true)}
 $('add').onclick=newDoc
