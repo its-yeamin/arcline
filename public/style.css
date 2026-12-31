@@ -323,3 +323,23 @@ dialog::backdrop{background:#22354b55}
 @media(max-width:850px){.actions em{display:none}.actions #add{display:none}#name{max-width:64px}.tools button{padding:0 6px}}
 @media(max-width:690px){#stagePanel{top:132px;max-height:calc(100dvh - 210px)}}
 @media(max-height:560px){#stagePanel{top:6px;max-height:calc(100dvh - 12px)}}
+
+/* Drawing assists */
+#assistPanel{z-index:3;top:50%;right:calc(var(--gap) + 96px);transform:translateY(-50%);flex-direction:column;align-items:stretch;width:min(302px,calc(100vw - 120px));padding:14px;max-height:calc(100dvh - 164px);overflow:auto;gap:8px}
+#assistPanel>*{flex-shrink:0}
+#assistPanel label,#planes{display:flex;justify-content:space-between;font-weight:600;gap:6px}
+#assistPanel input{width:100%;margin:0}
+#assistPanel small{color:#516379}
+#assistPanel button:not(#closeAids){background:#eff3f7}
+#assistPanel :is(#correct,#mirror).on{background:#ffede7;color:#c53719}
+#planes button{flex:1}
+#assistPanel #planes button.on:nth-child(1){background:#ce4439;color:white}
+#assistPanel #planes button.on:nth-child(2){background:#13835e;color:white}
+#assistPanel #planes button.on:nth-child(3){background:#266fc5;color:white}
+#scratch{width:100%;background:#eef4f7;border-radius:12px;touch-action:none}
+#aids{flex-direction:column;font-size:10px;gap:0;padding:0}
+#smoothQuick{font-size:12px;touch-action:none;padding:0}
+#pen.ruler:after{content:'∠';font-size:17px;color:#ffab88}
+.building :is(#aids,#smoothQuick),.selecting #smoothQuick{display:none}
+@media(max-height:600px),(max-width:560px){#assistPanel{right:7px;max-height:95dvh;width:min(300px,95vw)}}
+@media(max-height:650px){#right .view button{height:36px}}

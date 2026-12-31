@@ -1,3 +1,5 @@
+import {aidPanel} from './aid-panel.js'
+import {stabilize,track,corrected,reflections} from './assist.js'
 import {grouped,visible,shown} from './groups.js'
 import {stagePanel} from './stage.js'
 import {studio} from './studio.js'
@@ -32,6 +34,13 @@ const stage=stagePanel({
  saveGuide:keepGuide,useGuide:guide=>{edit({guide});setTool('pen')},
  hideBrush:()=>brushes.hide()
 })
+const aids=aidPanel(toast,()=>{stage.close();brushes.hide()},S.flashAxes)
+for(const id of ['openStage','brushes','size','alpha'])$(id).addEventListener('click',aids.hide)
+$('reflect').onclick=()=>{
+ const copies=reflections(selected,aids.mask)
+ if(!copies.length)return toast('Selection lies on the mirror plane')
+ edit({strokes:doc.strokes.concat(copies)},new Set(copies))
+}
 const controls=controller({
  placement:()=>session?.placement(),
  begin:()=>!draft&&!gesture&&selecting()?selected:null,
@@ -47,7 +56,7 @@ function selectionUI(lines=selected){
  $('polarity').textContent=tool==='subtract'?'Deselect':'Select'
  $('select').classList.toggle('on',enabled)
  $('editor').classList.toggle('selecting',enabled)
- for(const id of ['clearPick','duplicate','removePick'])$(id).disabled=!lines.size
+ for(const id of ['clearPick','duplicate','removePick','reflect'])$(id).disabled=!lines.size
  controls.show(enabled?lines.size:0)
 }
 function choose(lines){
@@ -117,7 +126,7 @@ async function open(key){
 }
 function enter(info,data){
  cancel();saving++;selected=new Set()
- item=info;current=info.name;history=[];future=[];stage.close();doc=grouped(data);brushes.init(data)
+ item=info;current=info.name;history=[];future=[];stage.close();aids.reset();doc=grouped(data);brushes.init(data)
  $('library').hidden=true;$('editor').hidden=false
  S.restore(data.camera)
  $('name').textContent=current;setTool('pen');draw()
@@ -194,7 +203,10 @@ function setTool(t){
  canvas.style.cursor=t==='erase'?'cell':'crosshair'
  if(t==='guide')toast('Trace a profile to make a curved sheet',0);else toast('')
 }
-for(let t of ['pen','erase','guide'])$(t).onclick=()=>setTool(t)
+for(let t of ['pen','erase','guide'])$(t).onclick=()=>{
+ if(t==='pen'&&tool==='pen')aids.toggleCorrection()
+ else setTool(t)
+}
 $('select').onclick=()=>{
  setTool(tool==='select'?'subtract':'select')
  toast(tool==='select'?'Sweep across strokes to add · Tap Select again to subtract':'Sweep across strokes to remove',1900)
@@ -203,7 +215,7 @@ function startGuide(kind){
  if(session||draft)return
  if(kind==='Bend'&&!doc.guide){toast('Add a guide before bending.');return}
  if(kind==='Loft'&&ink.length<2){toast('Draw at least two strokes before lofting.');return}
- stage.close();setTool('guide');toast('')
+ aids.hide();stage.close();setTool('guide');toast('')
  try{
   session=builder(kind,{...doc,strokes:ink},controls,guide=>{
    session=null
@@ -287,6 +299,20 @@ function sample(e){
  if(s){d.remaining=d.remaining.filter(v=>v!==s);d.dirty=true}
  return
  }
+ const p={x,y,pressure:e.pointerType==='pen'?e.pressure:0}
+ if(aids.correct){
+  track(d,p,kind=>{
+   if(draft!==d)return
+   toast(kind==='Circle'?'Drag for radius':kind==='Line'?'Move the endpoint':'Drag to bend the arc')
+   preview()
+  })
+  if(d.lock)return
+ }
+ d.filtered=stabilize(d.filtered,d.raw,p,aids.smooth)
+ d.raw=p
+ project(d,d.filtered)
+}
+function project(d,{x,y,pressure}){
  const pt=d.tool==='guide'?S.onPlane(x,y):S.hit(x,y)
  if(!pt){d.last=null;return}
  const px=S.worldPixel()
@@ -296,7 +322,17 @@ function sample(e){
  }
  d.last=pt
  if(d.tool==='guide')d.part.p.push(...pt.toArray(),px*1.5)
- else point(d.part,pt.toArray(),px,e.pointerType==='pen'?e.pressure:0)
+ else point(d.part,pt.toArray(),px,pressure)
+}
+function shapeLines(d){
+ const path=corrected(d.path,d.lock,d.tip)
+ if(!path)return
+ const result={tool:d.tool,lines:[]}
+ for(const p of path)project(result,p)
+ return result.lines
+}
+function mirrored(lines){
+ return aids.mask?lines.concat(reflections(lines,aids.mask)):lines
 }
 let scheduled=false
 function preview(){
@@ -311,10 +347,16 @@ function updatePreview(){
   return
  }
  if(draft.dirty){S.paint(draft.remaining);draft.dirty=false}
- else S.preview(draft.lines.filter(l=>l.p.length>=8))
+ else{
+  const lines=(draft.lock?shapeLines(draft):draft.lines).filter(l=>l.p.length>=8)
+  S.preview(draft.tool==='pen'?mirrored(lines):lines)
+ }
 }
 function commit(){
  const d=draft;draft=null;S.preview([])
+ clearTimeout(d.timer)
+ if(d.raw&&aids.smooth&&!d.lock)project(d,d.raw)
+ if(d.path)d.lines=shapeLines(d)??d.lines
  if(d.inject){if(d.source)brushes.sample(d.source);else toast('No stroke found · Tap ink or cancel with the pipette');return}
  if(d.rails){session.add(d.hits);return}
  if(d.pick){choose(d.working);return}
@@ -336,7 +378,7 @@ function commit(){
  if(!d.lines.length){toast('Outside the guide · Draw on the blue area');return}
  for(let {p,flow} of d.lines)if(p.length===4){p.push(p[0]+p[3]*.1,p[1],p[2],p[3]);if(flow)flow.push(flow[0])}
  for(const line of d.lines)line.group=doc.activeGroup
- edit({strokes:doc.strokes.concat(d.lines)})
+ edit({strokes:doc.strokes.concat(mirrored(d.lines))})
 }
 function pair(){
  const [a,b]=touches.values()
@@ -400,6 +442,7 @@ canvas.onpointerup=e=>{
  if(draft?.id===id){
  if(draft.type==='pen')blockUntil=performance.now()+120
  if(draft.pick||draft.rails)sample(e)
+ if(draft.lock)draft.tip={x:e.clientX,y:e.clientY,pressure:draft.tip.pressure}
  commit()
  }
  if(gesture?.id===id){
@@ -425,6 +468,9 @@ window.onkeydown=e=>{
  if(k==='escape'&&!$('stagePanel').hidden){stage.close();return}
  if(k==='escape'&&(!$('studio').hidden||tool==='inject')){brushes.hide();setTool('pen');return}
  if(session){if(k==='escape')session.cancel();else if(k==='Enter'&&e.target.tagName!=='BUTTON')$('doneGuide').click();return}
+ if(k==='escape'&&!$('assistPanel').hidden){aids.hide();return}
+ if(k==='x'&&e.shiftKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();aids.toggleMirror();return}
+ if(selecting()&&e.altKey&&e.shiftKey&&k==='d'){e.preventDefault();if(aids.mask)$('reflect').click();return}
  if(selecting()&&k==='escape'){choose(new Set());return}
  if(selecting()&&k==='a'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('pickAll').click();return}
  if(selecting()&&k==='d'&&e.shiftKey){e.preventDefault();$('duplicate').click();return}

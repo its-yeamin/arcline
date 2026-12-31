@@ -310,3 +310,17 @@ export function showGuide(g,weights=null){
  sheet.updateMatrixWorld();scene.add(sheet)
 }
 
+
+let directionTimer
+const directions=new T.Group()
+for(let i=0;i<3;i++){
+ const v=new V().setComponent(i,1)
+ directions.add(new T.ArrowHelper(v,new V(),1,[0xe95b4b,0x24a77a,0x3887dc][i]))
+}
+export function flashAxes(mask){
+ clearTimeout(directionTimer)
+ directions.children.forEach((a,i)=>{a.visible=!!(mask&(1<<i))})
+ directions.scale.setScalar(worldPixel()*135)
+ scene.add(directions);render()
+ directionTimer=setTimeout(()=>{scene.remove(directions);render()},1200)
+}

@@ -10,6 +10,15 @@ Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house 
 - Choose **New folder** and move projects into it, or open a folder before creating or importing a project. Folders are one level deep. Deleting a folder keeps all its drawings in All projects.
 - Search by name in the current view, sort by name or last modification, or choose **Recent** for the last twelve projects. Backups cover one sketch each. Folder membership is local.
 
+## Drawing assists
+
+Open **Assist** under the view compass. The button displays the active axes when mirroring.
+
+- **Stabilization** smooths incoming pen or finger positions. Start near 35% and try a stroke in the scratch area. Higher values trail farther behind the tip. Tap the percentage shortcut to toggle the last strength, or drag it up or down. This preference stays on this device.
+- **Shape correction** can also be toggled by tapping the active Pen again. Draw a rough line, circular arc or loop and lift to fit it. Complex paths remain freehand. Pause for about half a second at a line’s end to move that endpoint, or at an arc’s end to change curvature while keeping both endpoints. Hold still before moving to draw a circle from its center. Turn correction on before entering Guide or Bend to assist those profiles. Shapes are fitted in screen space, then projected onto the drawing surface. Portions outside the guide are clipped.
+- **Mirror symmetry** reflects new ink across the chosen world planes through the origin. X flips left/right in the front view, Y flips up/down and Z flips depth. Try X and Y together for four-way symmetry. Z has no visible effect on a flat XY sketch at zero depth. Toggle the master button or Shift+X to keep your axis choices. Closing a sketch turns off correction and mirroring.
+- To mirror existing strokes, enable Mirror, select ink and tap the mirror icon next to Duplicate (Alt+Shift+D). Copies are independent, keep their brush and group, and undo together. Mirror affects ink, not guide creation or later edits. Backups preserve the finished geometry.
+
 ## Stage
 
 Open the stack icon near Undo and Redo. Older sketches open in Group 1. Groups organize 3D strokes, so changing row order keeps their depth and position.

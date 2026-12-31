@@ -1,4 +1,6 @@
 const paths={
+assist:'M3 19 18 4l3 3L6 22zM15 7l2 2M11 11l2 2M7 15l2 2M4 3v6M1 6h6',
+mirror:'M12 2v20M9 5 2 17h7zM15 5l7 12h-7z',
 layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
 eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
 grip:'M6 9h12M6 15h12',

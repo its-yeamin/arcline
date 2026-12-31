@@ -56,14 +56,14 @@
  <div class="studioFoot"><label>Color <input type="color" id="studioColor" aria-label="Brush color"></label><input id="hex" maxlength="7" aria-label="Hex color"><button id="resetBrush">Reset</button></div>
 </aside>
 <div id="right"><canvas width="180" height="180" id="axis" title="Snap to nearest view"></canvas>
-<div class="bar view"><button id="home" data-i="frame" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
+<div class="bar view"><button id="aids" data-i="assist" title="Drawing assists">Assist</button><button id="smoothQuick" title="Toggle stabilization or drag vertically">0%</button><button id="home" data-i="frame" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
 <div class="bar bottom"><button id="finger" data-i="finger" title="Finger drawing">Finger draw</button><em></em><button id="surface" data-i="plane">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button>
 <div id="guideTools" hidden><button id="bend">Bend</button><button id="loft">Loft</button><button id="shapes" data-i="cube">Shapes</button></div>
 <div id="guideActions" hidden><button id="cancelGuide">Cancel</button><button id="doneGuide">Done</button></div>
 <div id="selection" hidden>
  <button id="pickAll">All</button><button id="clearPick">Clear</button><em></em>
  <button id="duplicate" data-i="copy" title="Duplicate"><span>Duplicate</span></button>
- <button id="removePick" data-i="trash" title="Delete selected strokes"></button>
+ <button id="reflect" title="Mirror selected strokes" data-i="mirror" hidden></button><button id="removePick" data-i="trash" title="Delete selected strokes"></button>
 </div></div>
 <div class="bar" id="builder" hidden>
  <b id="guideTitle"></b><span id="guideTip" aria-live="polite"></span>
@@ -82,6 +82,17 @@
  <div id="directions"></div>
  <div id="pad" aria-label="Transform drag pad"><div id="stick" data-i="move"></div><output id="readout"></output></div>
 </div>
+<aside class="bar" id="assistPanel" aria-label="Drawing assists" hidden>
+ <div class="studioHead"><b>Drawing assists</b><button id="closeAids" title="Close assists" data-i="x"></button></div>
+ <label for="smooth">Stabilization <output id="strength"></output></label>
+ <input id="smooth" type="range" min="0" max="100" value="0">
+ <canvas id="scratch" width="540" height="144" aria-label="Try stabilization here"></canvas>
+ <button id="correct" data-i="assist">Shape correction</button>
+ <small>Draw a line or arc and pause to adjust. Hold before drawing to set a circle’s center.</small>
+ <button id="mirror" data-i="mirror">Mirror symmetry</button>
+ <div id="planes"><button>X</button><button>Y</button><button>Z</button></div>
+ <small>Reflect across world planes through the origin.</small>
+</aside>
 <aside class="bar" id="stagePanel" hidden aria-label="Stage">
  <div class="studioHead"><b>Stage</b><button id="newGroup" data-i="plus" title="Add group"></button><button id="closeStage" data-i="x" title="Close Stage"></button></div>
  <nav id="stageTabs"><button>Groups</button><button>Resources</button><button>Environment</button></nav>
@@ -94,6 +105,8 @@
 <section id="menu" hidden></section><div id="toast" role="status">Opening library…</div>
 <input hidden type="file" id="backup" aria-label="Choose an Arcline project">
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
+<p><strong>Drawing assists</strong><br>Tap Assist on the right. Try stabilization in the scratch area. Tap the percentage shortcut to toggle or drag vertically to adjust. Tap the active Pen again for correction. Draw a line, arc or loop, or hold still before dragging a circle. Pause at a line or arc’s end to adjust it before lifting. Correction also applies to profiles and Bend.</p>
+<p>Choose mirror axes in Assist. Shift+X toggles symmetry. Use the mirror button in Select to reflect existing strokes. Copies are independent after drawing.</p>
 <p><strong>Stage</strong><br>Tap the stack icon. Tap a group to draw there, + to insert above it, or double-tap its name to rename. Tap the eye to hide, hold it to isolate, then hold again to restore visibility. Drag the handle to reorder. Hold a name or check several rows to merge, copy or delete. Select strokes on the canvas and tap the arrow beside their destination.</p>
 <p><strong>Brush studio</strong><br>Tap the brush at the top of the left rail. Choose a profile, width, opacity and pen response. Material controls shading, glow, cutouts and patterns. Save named presets per project. Tap the pipette and touch a stroke to reuse its brush.</p>
 <p><strong>Advanced guides</strong><br>Tap Guide and choose a tool at the bottom. Bend an existing sheet by tracing an arc from the orange edge. Change direction or strength, then tap Done. Repeat for another bend. Loft connects two or more ink strokes picked in order. Adjust tension before applying.</p>
