@@ -1,0 +1,158 @@
+import * as T from 'three'
+const V=T.Vector3, scene=new T.Scene(),ray=new T.Raycaster(),Y=new V(0,1,0)
+const canvas=document.querySelector('#stage'),axis=document.querySelector('#axis')
+let gpu
+try{gpu=new T.WebGLRenderer({canvas,alpha:true,antialias:true})}
+catch(error){document.querySelector('#toast').textContent='WebGL 2 is unavailable. Try Chrome with hardware acceleration enabled.';throw error}
+const {instance:{exports:wasm}}=await WebAssembly.instantiate(await (await fetch('./tubes.wasm')).arrayBuffer(),{env:{abort(){throw Error('Geometry error')}}})
+const base=65536,sides=8
+const inkMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+function geometry(strokes){
+ let count=0
+ for(let s of strokes)count+=s.p.length/4
+ const pos=new Float32Array(count*sides*3),rgb=new Float32Array(pos.length),idx=new Uint32Array(count*sides*6)
+ let v=0,k=0
+ for(const {p,color} of strokes){
+  const n=p.length/4,out=base+p.length*4,mem=wasm.memory,extra=out+n*sides*12-mem.buffer.byteLength
+  if(extra>0)mem.grow(Math.ceil(extra/65536))
+  new Float32Array(mem.buffer,base,p.length).set(p)
+  wasm.tube(base,out,n,sides)
+  pos.set(new Float32Array(mem.buffer,out,n*sides*3),v*3)
+  const c=new T.Color(color)
+  for(let i=0;i<n;i++)for(let j=0;j<sides;j++){
+   c.toArray(rgb,v*3)
+   if(i<n-1){
+    const b=j===sides-1?v-j:v+1
+    idx[k++]=v;idx[k++]=b;idx[k++]=v+sides;idx[k++]=b;idx[k++]=b+sides;idx[k++]=v+sides
+   }
+   if((i===0||i===n-1)&&j>0&&j<sides-1){idx[k++]=v-j;idx[k++]=v;idx[k++]=v+1}
+   v++
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(rgb,3))
+ geo.setIndex(new T.BufferAttribute(idx.subarray(0,k),1));return geo
+}
+let ink,draft,sheet
+function replace(old,strokes){
+ if(old){scene.remove(old);old.geometry.dispose()}
+ if(!strokes.length)return
+ const obj=new T.Mesh(geometry(strokes),inkMat);scene.add(obj);return obj
+}
+export function paint(strokes){ink=replace(ink,strokes);render()}
+export function preview(strokes){draft=replace(draft,strokes);render()}
+const floor=new T.GridHelper(80,100,0x829bad,0x99acba)
+floor.position.y=-1.38;floor.material.transparent=true;floor.material.opacity=.29;floor.material.depthWrite=false
+scene.add(floor);scene.fog=new T.FogExp2(0xeaf0f5,.05);inkMat.fog=false
+export function toggleFloor(){floor.visible=!floor.visible;render();return floor.visible}
+const ortho=new T.OrthographicCamera(-1,1,1,-1,.01,500),persp=new T.PerspectiveCamera(36,1,.01,500)
+let camera=persp,dirty=false
+export const view={yaw:0,pitch:0,d:10,target:new V(),flat:false}
+export function home(sample=false){
+ Object.assign(view,{yaw:sample?.79:0,pitch:sample?.35:0,d:Math.max(9.4,8.9*innerHeight/innerWidth),target:new V(),flat:false});update()
+}
+export function restore(v){
+ if(!v)return
+ Object.assign(view,v,{target:new V().fromArray(v.target)});update()
+}
+export function cameraState(){return {...view,target:view.target.toArray()}}
+export function snap(){
+ if(Math.abs(view.pitch)>.84){view.pitch=Math.sign(view.pitch)*(Math.PI/2-.0001);view.yaw=0}
+ else{view.pitch=0;view.yaw=Math.round(view.yaw/(Math.PI/2))*Math.PI/2}
+ view.flat=true;update()
+}
+export function orbit(dx,dy){
+ view.yaw-=dx*.006;view.pitch=T.MathUtils.clamp(view.pitch+dy*.006,-1.5707,1.5707);update()
+}
+function axisWidget(){
+ const ctx=axis.getContext('2d');ctx.clearRect(0,0,180,180)
+ const q=camera.quaternion.clone().invert()
+ const axes=[new V(1,0,0),Y.clone(),new V(0,0,1)]
+ const points=axes.flatMap((v,i)=>[1,-1].map(s=>({v:v.clone().multiplyScalar(s).applyQuaternion(q),s,i})))
+ for(let {v,s,i} of points.sort((a,b)=>a.v.z-b.v.z)){
+  const x=90+v.x*64,y=90-v.y*64
+  ctx.globalAlpha=s>0?1:.45;ctx.strokeStyle=ctx.fillStyle=['#e95b4b','#24a77a','#3887dc'][i];ctx.lineWidth=4
+  ctx.beginPath();ctx.moveTo(90,90);ctx.lineTo(x,y);ctx.stroke()
+  ctx.beginPath();ctx.arc(x,y,s>0?18:8,0,7);ctx.fill()
+  if(s>0){ctx.fillStyle='white';ctx.font='bold 21px Arial';ctx.textAlign='center';ctx.fillText('XYZ'[i],x,y+7)}
+ }
+}
+export function update(){
+ const aspect=innerWidth/innerHeight,h=view.d*Math.tan(Math.PI/10)
+ camera=view.flat?ortho:persp
+ Object.assign(ortho,{left:-h*aspect,right:h*aspect,top:h,bottom:-h})
+ persp.aspect=aspect
+ camera.position.setFromSphericalCoords(view.d,Math.PI/2-view.pitch,view.yaw).add(view.target)
+ camera.lookAt(view.target);camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ document.querySelector('#lens').textContent=view.flat?'Orthographic':'Perspective'
+ document.querySelector('#projection').classList.toggle('on',view.flat)
+ axisWidget();render()
+}
+export function render(){
+ if(!dirty){dirty=true;requestAnimationFrame(()=>{dirty=false;gpu.render(scene,camera)})}
+}
+function resize(){gpu.setPixelRatio(Math.min(2,devicePixelRatio));gpu.setSize(innerWidth,innerHeight,false);update()}
+window.addEventListener('resize',resize);resize()
+function cast(x,y){
+ ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);return ray
+}
+export function onPlane(x,y){
+ return cast(x,y).ray.intersectPlane(new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new V()),view.target),new V())
+}
+export function panZoom(x,y,nx,ny,factor){
+ const p=onPlane(x,y)
+ view.d=T.MathUtils.clamp(view.d*factor,.45,100);update()
+ view.target.add(p.sub(onPlane(nx,ny)));update()
+}
+export function hit(x,y){return sheet?cast(x,y).intersectObject(sheet,false)[0]?.point:onPlane(x,y)}
+export function worldPixel(){return 2*view.d*Math.tan(Math.PI/10)/innerHeight}
+export function eraseAt(strokes,x,y){
+ const p=new V(),a=new T.Vector2(),b=new T.Vector2(),m=new T.Vector2(x,y)
+ let nearest=Infinity,found
+ for(let s of strokes){
+  for(let j=0;j<s.p.length;j+=4){
+   p.fromArray(s.p,j).project(camera)
+   b.set((p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2)
+   if(j&&p.z>=-1&&p.z<=1){
+    const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)))
+    const d=Math.hypot(m.x-a.x-t*dx,m.y-a.y-t*dy)-s.p[j+3]/worldPixel()
+    if(d<12&&d<nearest){nearest=d;found=s}
+   }
+   a.copy(b)
+  }
+ }
+ return found
+}
+export function makeGuide(kind,points){
+ return {kind,center:view.target.toArray(),q:camera.quaternion.toArray(),w:worldPixel()*innerWidth*.76,h:worldPixel()*innerHeight*.72,points}
+}
+export function showGuide(g){
+ if(sheet){scene.remove(sheet);sheet.traverse(o=>{o.geometry.dispose();o.material.dispose()});sheet=null}
+ render();if(!g)return
+ const {kind,w,h,points}=g
+ let geom
+ if(kind==='Curve'){
+  const pos=[],uv=[],ids=[],offset=new V(0,0,h*.4).applyQuaternion(new T.Quaternion().fromArray(g.q))
+  let length=0
+  points.forEach((v,i)=>{
+   const p=new V(...v)
+   if(i)length+=p.distanceTo(new V(...points[i-1]))
+   pos.push(...p.clone().sub(offset).toArray(),...p.add(offset).toArray());uv.push(length/h,0,length/h,1)
+   const j=i*2;if(i)ids.push(j-2,j-1,j,j,j-1,j+1)
+  })
+  geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geom.setIndex(ids)
+ }else geom=kind==='Sphere'?new T.SphereGeometry(Math.min(w,h)*.42,64,40):new T.PlaneGeometry(w,h)
+ const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,
+ uniforms:{scale:{value:new T.Vector2(kind==='Curve'?12:kind==='Sphere'?24:Math.max(4,Math.round(12*w/h)),12)}},
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec2 v;uniform vec2 scale;
+ void main(){vec2 t=v*scale; vec2 grid=abs(fract(t-.5)-.5)/max(fwidth(t),vec2(.0001));
+ float l=1.-smoothstep(.0,1.,min(grid.x,grid.y));
+ vec2 e=min(v,1.-v)/max(fwidth(v),vec2(.00001));
+ float edge=1.-smoothstep(.4,1.8,min(e.x,e.y));
+ gl_FragColor=vec4(.15,.61,.8,.085+.19*l+.45*edge);}`})
+ sheet=new T.Mesh(geom,mat)
+ if(kind!=='Curve'){sheet.position.fromArray(g.center);sheet.quaternion.fromArray(g.q)}
+ sheet.updateMatrixWorld();scene.add(sheet)
+}
+

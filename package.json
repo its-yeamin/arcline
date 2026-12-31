@@ -1,0 +1,22 @@
+{
+  "name": "arcline",
+  "version": "0.1.0",
+  "description": "Pen-first spatial sketchbook for WebGL2 and WebAssembly",
+  "scripts": {
+    "test": "node test.mjs",
+    "build": "asc src/tubes.ts -O3 --runtime stub --noAssert -o public/tubes.wasm && node build.mjs",
+    "start": "node serve.mjs",
+    "lan": "node serve.mjs --lan",
+    "pages": "npm run build && node publish.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "assemblyscript": "^0.28.8",
+    "esbuild": "^0.25.10",
+    "playwright-core": "^1.55.0",
+    "three": "^0.180.0"
+  },
+  "private": true
+}

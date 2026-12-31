@@ -1,0 +1,24 @@
+# Arcline 0.1 · Tablet drawing prototype
+
+[Open Arcline on GitHub Pages](https://its-yeamin.github.io/arcline/). On Android, open in Chrome and tap **?**. Wait for **Ready offline**. Use **Add to Home screen → Install** in the Chrome menu. Close and reopen with airplane mode on to check offline startup.
+
+## Try it
+
+1. Drag one finger on Cloud Racer to orbit, then use two fingers to zoom and pan. The sample is editable. New sketch starts on a view-facing sheet. Use the top-left project menu to reopen drawings.
+2. With Finger draw off, vary S Pen pressure on the sheet. Adjust width from the left numeric button. The nib toggles pressure. A mouse draws at fixed force. A finger rotates without drawing.
+3. Choose Guide. Draw a long S from near the top to near the bottom. Lift. Orbit to see the translucent curved ribbon. Draw several marks across the new sheet. Close it with ×. Rotate to verify the marks remain in space. Without a guide, ink lands on the camera-facing plane through the orbit target.
+4. Use the bottom surface menu for a sphere or new plane. Each replaces the current sheet. Undo restores the previous one. Erase removes whole strokes by projected distance and can hit through surfaces. Try Undo and Redo.
+5. Turn Finger draw on to use your finger as a pen. Two fingers still pan and zoom. Turn it off to orbit. Tap the axes to snap to a cardinal orthographic view or the house to reset.
+6. Confirm Saved locally, reload the same URL and verify the drawing. Try real palm contact before and during pen strokes. Record model, browser version, pressure changes, unwanted marks, and whether Android interrupts multiple touches. There is no hardware-specific S Pen SDK integration.
+
+## Installation and offline test
+
+Plain HTTP over Wi-Fi is for live testing. For installation and offline launch serve the contents of dist from a trusted HTTPS static host with correct application/wasm MIME type. All assets use relative paths. Open it online in Chrome, then choose Add to Home screen and Install if offered. After the first online load, close, disconnect and reopen. Alternatively, with Android platform tools and an authorized USB debugging connection run adb reverse tcp:4174 tcp:4174 and visit http://localhost:4174/ on the tablet while npm start is running on the PC. Remove the mapping with adb reverse --remove tcp:4174 when finished.
+
+Sketches stay in IndexedDB for the specific origin and browser profile. A new hostname, protocol or port opens a different library. Clearing site data or eviction can lose work. No backup exporter, sync or multi-tab conflict detection yet. Avoid opening the same sketch in multiple tabs. Undo history is in memory only. Use test artwork.
+
+## Development
+
+Use Node 24. npm ci installs dependencies. npm run pages builds and stages the static site in docs/ for Pages. Commit the regenerated docs/ when publishing changes. npm run build compiles src/tubes.ts with AssemblyScript to WebAssembly and bundles the ES modules and Three.js locally. npm start serves dist at http://127.0.0.1:4174/. Run npm test in a second terminal with Google Chrome installed. Tests use an isolated Playwright session, including simulated pen and touch, and write screenshot files. Close old tabs when testing a new service worker.
+
+src/app.js handles input, guides, UI and IndexedDB. src/scene.js handles projection, raycasts, mesh batching and WebGL2 rendering on demand. The WebAssembly kernel parallel-transports tube frames and emits position rings. Indexing, picking and browser event handling remain JavaScript. Meshes are rebuilt at commit and erasing scans strokes. Large projects have not been profiled. The current build is a prototype, with independent artwork and no vendor assets. No license has been chosen for the original code yet.

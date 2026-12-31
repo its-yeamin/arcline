@@ -1,0 +1,9 @@
+node_modules/
+dist/
+public/tubes.wasm
+*.zip
+sample.png
+portrait.png
+guide.png
+
+handbook/

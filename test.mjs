@@ -1,0 +1,73 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
+try{
+const page=await browser.newPage({viewport:{width:1200,height:760},hasTouch:true})
+const errors=[]
+page.on('pageerror',e=>{errors.push(e);console.log(e)})
+page.on('console',m=>{if(m.type()==='error')console.log(m.text())})
+await page.goto(process.env.ARCLINE_URL || 'http://127.0.0.1:4174/')
+await page.waitForSelector('#saved:text("Saved locally")')
+await page.waitForTimeout(600)
+await page.screenshot({path:'sample.png'})
+console.log(await page.locator('#saved').textContent())
+assert(!errors.length)
+await page.click('#add')
+await page.waitForTimeout(300)
+const read=()=>page.evaluate(async()=>new Promise(ok=>{
+ const r=indexedDB.open('arcline');r.onsuccess=()=>{let q=r.result.transaction('docs').objectStore('docs').get(localStorage.getItem('arcline-active'));q.onsuccess=()=>ok(q.result)}
+}))
+async function drag(x,y,a,b){await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(a,b,{steps:14});await page.mouse.up();await page.waitForTimeout(180)}
+await drag(400,300,700,400)
+assert.equal((await read()).strokes.length,1)
+await page.click('#guide')
+await drag(500,200,580,545)
+assert.equal((await read()).guide.kind,'Curve')
+await page.screenshot({path:'guide.png'})
+await page.click('#surface');await page.getByText('Sphere',{exact:true}).click()
+await drag(510,330,680,440)
+assert.equal((await read()).strokes.length,2)
+await page.click('#undo');assert.equal((await read()).strokes.length,1)
+await page.click('#redo');assert.equal((await read()).strokes.length,2)
+await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+await page.click('#info')
+await page.waitForSelector('#offline:text("Ready offline")')
+await page.context().setOffline(true)
+await page.reload();await page.waitForSelector('#close');assert.equal((await read()).strokes.length,2)
+console.log('PASS drawing, curve, sphere, undo, redo, offline recovery')
+const cdp=await page.context().newCDPSession(page)
+const touch=(type,...points)=>cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:points.map(([x,y],id)=>({x,y,id}))})
+const pen=(type,x,y,force)=>cdp.send('Input.dispatchMouseEvent',{type:'mouse'+type,x,y,force,pointerType:'pen',button:'left',buttons:type==='Released'?0:1})
+await pen('Pressed',510,335,.15)
+await pen('Moved',540,360,.32)
+await touch('Start',[710,500])
+await touch('Move',[740,550])
+await touch('End')
+await pen('Moved',570,365,.9)
+await pen('Released',570,365,0)
+await page.waitForTimeout(300)
+const strokes=(await read()).strokes
+assert.equal(strokes.length,3)
+const ramp=strokes.at(-1).p
+assert(ramp.at(-1)>ramp[3])
+const axis=()=>page.evaluate(()=>document.querySelector('#axis').toDataURL())
+const before=await axis()
+await touch('Start',[440,330]);await touch('Move',[490,380]);await touch('End')
+assert.notEqual(before,await axis())
+await touch('Start',[450,330],[670,330]);await touch('Move',[390,370],[720,370]);await touch('End')
+assert.equal((await read()).strokes.length,3)
+await page.click('#finger')
+await touch('Start',[600,350]);await touch('Move',[655,360]);await touch('End')
+assert.equal((await read()).strokes.length,4)
+await touch('Start',[600,350]);await touch('Move',[655,360]);await touch('Cancel')
+assert.equal((await read()).strokes.length,4)
+await page.click('#erase')
+await drag(601,350,630,360)
+assert((await read()).strokes.length<4)
+console.log('PASS simulated pressure, palm, orbit, two touches, finger ink, cancellation, erase')
+await page.setViewportSize({width:800,height:1200})
+await page.screenshot({path:'portrait.png'})
+
+}finally{await browser.close()}
+
+
