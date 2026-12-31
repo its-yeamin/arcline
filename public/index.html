@@ -26,19 +26,36 @@
 <div id="editor" hidden>
 <canvas id="stage" aria-label="3D drawing canvas"></canvas>
 <div class="bar project"><button id="backHome" data-i="home" title="Project library"></button><button id="files"><span id="name">Cloud Racer</span><i data-i="down"></i></button></div>
-<div class="bar tools"><button id="pen" data-i="pen">Pen</button><button id="guide" data-i="guide">Guide</button><button id="erase" data-i="erase">Erase</button></div>
+<div class="bar tools"><button id="pen" data-i="pen">Pen</button><button id="guide" data-i="guide">Guide</button><button id="erase" data-i="erase">Erase</button><button id="select" data-i="select"><span id="polarity">Select</span></button></div>
 <div class="bar actions"><button id="undo" data-i="undo" title="Undo"></button><button id="redo" data-i="redo" title="Redo"></button><em></em><button id="add" data-i="plus">New sketch</button></div>
 <div class="bar rail"><button id="color" title="Custom color"><input id="picker" type="color" value="#202e42"><b></b></button>
 <div id="colors"></div><em></em><button id="size" title="Brush width"><i id="dot"></i><small id="value"></small></button><button data-i="force" id="pressure" title="Pressure sensitivity"></button></div>
 <div id="right"><canvas width="180" height="180" id="axis" title="Snap to nearest view"></canvas>
 <div class="bar view"><button id="home" data-i="frame" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
-<div class="bar bottom"><button id="finger" data-i="finger" title="Finger drawing">Finger draw</button><em></em><button id="surface" data-i="plane">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button></div>
+<div class="bar bottom"><button id="finger" data-i="finger" title="Finger drawing">Finger draw</button><em></em><button id="surface" data-i="plane">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button>
+<div id="selection" hidden>
+ <button id="pickAll">All</button><button id="clearPick">Clear</button><em></em>
+ <button id="duplicate" data-i="copy" title="Duplicate"><span>Duplicate</span></button>
+ <button id="removePick" data-i="trash" title="Delete selected strokes"></button>
+</div></div>
+<div class="bar" id="transform" hidden>
+ <div class="transformHead"><b id="count" aria-live="polite"></b><button id="snapEdit" title="Constrain movement and snap rotation to 15 degrees">Snap</button></div>
+ <div id="modes">
+  <button data-mode="Move" data-i="move">Move</button>
+  <button data-mode="Rotate" data-i="rotate">Rotate</button>
+  <button data-mode="Scale" data-i="scale">Scale</button>
+ </div>
+ <div id="directions"></div>
+ <div id="pad" aria-label="Transform drag pad"><div id="stick" data-i="move"></div><output id="readout"></output></div>
+</div>
 <div class="status"><span id="saved">Loading…</span></div>
 <div class="help"><span id="lens">Perspective</span><button id="info" title="Controls and shortcuts">?</button></div>
 </div>
 <section id="menu" hidden></section><div id="toast" role="status">Opening library…</div>
 <input hidden type="file" id="backup" aria-label="Choose an Arcline project">
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
+<p><strong>Select and transform</strong><br>Sweep the pen across strokes. Tap Select again to subtract. A guide shields ink behind it, so close the guide first to reach hidden strokes. All selects the whole sketch. Duplicate places selected copies over the originals.</p>
+<p>Choose Move, Rotate or Scale and drag the lower-right pad. View follows the screen. X, Y and Z use world axes. Drag right or up to increase. Free rotates like a trackball. Snap locks view movement to one direction and rotation to 15° steps. Switch to Pen to finish.</p>
 <p><strong>Project library</strong><br>Tap a sketch to open it. Use its ••• menu to rename, duplicate, move, export or delete it. The house at the top left returns here.</p>
 <p><strong>Start a sketch</strong><br>New sketch opens a flat sheet facing you. Draw with your S Pen or mouse. Turn on Finger draw to ink with one finger.</p>
 <p><strong>Move around</strong><br>Drag one finger to orbit. Slide two to pan or pinch to zoom. Double-tap to snap. With Finger draw on, use two fingers for pan and zoom. Right-drag or Shift-drag orbits, middle-drag pans and the wheel zooms.</p>

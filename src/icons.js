@@ -1,4 +1,10 @@
 const paths={
+select:'M4 3l16 8-7 2 5 7-3 2-5-7-4 5z',
+copy:'M9 9h12v12H9zM15 6V3H3v12h3',
+trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+move:'M3 12h18M12 3v18M6 9l-3 3 3 3M18 9l3 3-3 3M9 6l3-3 3 3M9 18l3 3 3-3',
+rotate:'M4 10a8 8 0 1 1 1 7M4 4v6h6',
+scale:'M4 14v6h6m-6 0L20 4m-6 0h6v6',
 frame:'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
 folder:'M2 7V5h7l3 3h10v12H2zM2 10h20',
 library:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',

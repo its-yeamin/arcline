@@ -33,13 +33,57 @@ function geometry(strokes){
  geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(rgb,3))
  geo.setIndex(new T.BufferAttribute(idx.subarray(0,k),1));return geo
 }
-let ink,draft,sheet
+let ink,draft,sheet,highlight,painted
+function tint(s){
+ const c=new T.Color(s.color)
+ const light=.19+.81*(.25*c.r+.65*c.g+.10*c.b)
+ return new T.Color(.012*light,.91*light,.47*light)
+}
+const bounds=new T.Box3Helper(new T.Box3(),0x10916a)
+bounds.material.transparent=true
+bounds.material.opacity=.6
+bounds.material.fog=false
 function replace(old,strokes){
  if(old){scene.remove(old);old.geometry.dispose()}
  if(!strokes.length)return
  const obj=new T.Mesh(geometry(strokes),inkMat);scene.add(obj);return obj
 }
-export function paint(strokes){ink=replace(ink,strokes);render()}
+export function paint(strokes,selected){
+ painted=null
+ if(highlight)highlight.remove(bounds)
+ const active=selected?.size>0
+ ink=replace(ink,active?strokes.filter(s=>!selected.has(s)):strokes)
+ highlight=replace(highlight,active?[...selected].map(s=>({color:tint(s),p:s.p})):[])
+ if(highlight){
+  highlight.geometry.computeBoundingBox()
+  bounds.box.copy(highlight.geometry.boundingBox)
+  highlight.add(bounds)
+  highlight.matrixAutoUpdate=false
+  highlight.renderOrder=1
+ }
+ render()
+}
+// A sweep changes only vertex colors. Split the meshes once, on release.
+export function sweep(strokes,selected){
+ if(painted!==strokes){paint(strokes);painted=strokes}
+ if(!ink)return
+ const colors=ink.geometry.attributes.color
+ let offset=0
+ for(const s of strokes){
+  const c=selected.has(s)?tint(s):new T.Color(s.color)
+  const end=offset+s.p.length/4*sides
+  for(;offset<end;offset++)colors.setXYZ(offset,c.r,c.g,c.b)
+ }
+ colors.needsUpdate=true
+ render()
+}
+export function transformPreview(matrix){
+ if(!highlight)return
+ highlight.matrix.copy(matrix)
+ highlight.matrixWorldNeedsUpdate=true
+ render()
+}
+export function activeCamera(){return camera}
 export function preview(strokes){draft=replace(draft,strokes);render()}
 const floor=new T.GridHelper(80,100,0x829bad,0x99acba)
 floor.position.y=-1.38;floor.material.transparent=true;floor.material.opacity=.29;floor.material.depthWrite=false
@@ -132,6 +176,43 @@ export function panZoom(x,y,nx,ny,factor){
 }
 export function hit(x,y){return sheet?cast(x,y).intersectObject(sheet,false)[0]?.point:onPlane(x,y)}
 export function worldPixel(){return 2*view.d*Math.tan(Math.PI/10)/innerHeight}
+// The camera stays fixed during a selection sweep. Project once per gesture.
+export function picker(strokes){
+ const pt=new V(),scale=worldPixel()
+ const lines=strokes.map(stroke=>{
+  const {p}=stroke,screen=new Float64Array(p.length)
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+  for(let i=0;i<p.length;i+=4){
+   pt.fromArray(p,i).applyMatrix4(camera.matrixWorldInverse)
+   const z=-pt.z,r=8+p[i+3]/scale*(view.flat?1:view.d/Math.max(.01,z))
+   pt.applyMatrix4(camera.projectionMatrix)
+   const x=(pt.x+1)*innerWidth/2,y=(1-pt.y)*innerHeight/2
+   screen[i]=x;screen[i+1]=y;screen[i+2]=z;screen[i+3]=r
+   left=Math.min(left,x-r);right=Math.max(right,x+r)
+   top=Math.min(top,y-r);bottom=Math.max(bottom,y+r)
+  }
+  return {stroke,screen,left,right,top,bottom}
+ })
+ return (x,y)=>{
+  let best,score=Infinity,depth=Infinity
+  for(const {stroke,screen:p,left,right,top,bottom} of lines){
+   if(x<left||x>right||y<top||y>bottom)continue
+   for(let i=4;i<p.length;i+=4){
+    const ax=p[i-4],ay=p[i-3],dx=p[i]-ax,dy=p[i+1]-ay
+    const t=T.MathUtils.clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1)
+    const u=ax+dx*t,v=ay+dy*t,z=T.MathUtils.lerp(p[i-2],p[i+2],t)
+    const d=Math.hypot(u-x,v-y)-T.MathUtils.lerp(p[i-1],p[i+3],t)
+    if(z<camera.near||z>camera.far||d>0||d>score+.1||(Math.abs(d-score)<.1&&z>depth))continue
+    if(sheet){
+     const point=hit(u,v)
+     if(point&&-point.applyMatrix4(camera.matrixWorldInverse).z+scale*2<z)continue
+    }
+    best=stroke;score=d;depth=z
+   }
+  }
+  return best
+ }
+}
 export function eraseAt(strokes,x,y){
  const p=new V(),a=new T.Vector2(),b=new T.Vector2(),m=new T.Vector2(x,y)
  let nearest=Infinity,found

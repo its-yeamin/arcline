@@ -23,6 +23,16 @@ Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house 
 
 Plain HTTP over Wi-Fi is for live testing. For installation and offline launch serve the contents of dist from a trusted HTTPS static host with correct application/wasm MIME type. All assets use relative paths. Open it online in Chrome, then choose Add to Home screen and Install if offered. After the first online load, close, disconnect and reopen. Alternatively, with Android platform tools and an authorized USB debugging connection run adb reverse tcp:4174 tcp:4174 and visit http://localhost:4174/ on the tablet while npm start is running on the PC. Remove the mapping with adb reverse --remove tcp:4174 when finished.
 
+## Select and transform strokes
+
+1. Choose **Select** and sweep the pen across strokes to add them. Tap Select again to subtract. Green shows the selection. Close a guide before selecting behind it, or use **All** for the whole drawing. Finger navigation stays active unless Finger draw is on.
+2. Choose **Move**, **Rotate** or **Scale** on the lower-right pad. Drag inside the dotted area with a finger, pen or mouse. Release to commit one undoable change. The camera and guide stay fixed.
+3. **View** moves across the screen or spins around the viewing direction. **X**, **Y** and **Z** are world axes. Drag right or up for positive changes, left or down for negative ones. **Free** rotates around a screen-relative axis. **Snap** constrains View movement to horizontal or vertical and quantizes rotation in 15° steps.
+4. Rotation and scaling use the center of the selected strokes’ combined bounds. Scale **All** changes the stroke radii as well as coordinates. Single-axis scaling stretches the centerlines while preserving brush width.
+5. **Duplicate** selects copies in place. Move them away to see the originals. The trash button deletes selected ink. Undo restores it. **Clear** deselects. Switch to Pen to resume drawing.
+
+Keyboard shortcuts include W or V for selection polarity, Ctrl+A for all strokes in selection mode, Shift+D for duplicate, Delete for removal and Escape to cancel a pad drag or clear selection. Selection highlights and handles are temporary. Saved projects, exports and thumbnails use the actual colors and geometry.
+
 ## Back up and reopen a project
 
 Tap the project name at the upper left and choose **Export project**. Check Downloads for the **.arcline.json** file and copy it to another device or backup location. Export each drawing separately. On a new device, choose **Import project** from the same menu and select the file. The app validates it before adding a new editable project. Repeated names get a numbered suffix. Neither action requires an internet connection.
