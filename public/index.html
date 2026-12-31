@@ -28,8 +28,33 @@
 <div class="bar project"><button id="backHome" data-i="home" title="Project library"></button><button id="files"><span id="name">Cloud Racer</span><i data-i="down"></i></button></div>
 <div class="bar tools"><button id="pen" data-i="pen">Pen</button><button id="guide" data-i="guide">Guide</button><button id="erase" data-i="erase">Erase</button><button id="select" data-i="select"><span id="polarity">Select</span></button></div>
 <div class="bar actions"><button id="undo" data-i="undo" title="Undo"></button><button id="redo" data-i="redo" title="Redo"></button><em></em><button id="add" data-i="plus">New sketch</button></div>
-<div class="bar rail"><button id="color" title="Custom color"><input id="picker" type="color" value="#202e42"><b></b></button>
-<div id="colors"></div><em></em><button id="size" title="Brush width"><i id="dot"></i><small id="value"></small></button><button data-i="force" id="pressure" title="Pressure sensitivity"></button></div>
+<div class="bar rail"><button id="brushes" data-i="brush" title="Brush studio"></button><button id="color" title="Custom color"><input id="picker" type="color" value="#202e42"><b></b></button>
+<div id="colors"></div><em></em><button id="size" title="Brush width"><i id="dot"></i><small id="value"></small></button>
+<button id="alpha" title="Opacity">100%</button><button data-i="force" id="pressure" title="Pressure sensitivity"></button>
+<button id="inject" data-i="sample" title="Sample brush"></button></div>
+<aside class="bar" id="studio" hidden aria-label="Brush studio">
+ <div class="studioHead"><b>Brush studio</b><button id="closeBrush" title="Close brush studio" data-i="x"></button></div>
+ <canvas width="600" height="156" id="brushPreview" aria-label="Stroke preview"></canvas>
+ <nav id="brushTabs"><button data-tab="brush">Brush</button><button data-tab="material">Material</button><button data-tab="presets">Presets</button></nav>
+ <div data-pane="brush">
+  <div id="profiles"></div>
+  <div id="sizeRanges"></div>
+  <label class="studioRow">Pen pressure<select id="dynamics"><option>Off</option><option>Size</option><option>Opacity</option><option>Both</option></select></label>
+  <div id="responseRange"></div>
+ </div>
+ <div data-pane="material" hidden>
+  <div id="materials"></div>
+  <p id="materialHint"></p>
+  <div id="glowRange"></div>
+  <label class="studioRow" id="textureRow">Pattern<select id="texture"></select></label>
+  <div id="textureRanges"></div>
+ </div>
+ <div data-pane="presets" hidden>
+  <form id="presetForm"><input id="presetName" maxlength="48" placeholder="Name this brush" aria-label="Preset name"><button title="Save preset" data-i="plus"></button></form>
+  <div id="presets"></div>
+ </div>
+ <div class="studioFoot"><label>Color <input type="color" id="studioColor" aria-label="Brush color"></label><input id="hex" maxlength="7" aria-label="Hex color"><button id="resetBrush">Reset</button></div>
+</aside>
 <div id="right"><canvas width="180" height="180" id="axis" title="Snap to nearest view"></canvas>
 <div class="bar view"><button id="home" data-i="frame" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
 <div class="bar bottom"><button id="finger" data-i="finger" title="Finger drawing">Finger draw</button><em></em><button id="surface" data-i="plane">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button>
@@ -63,6 +88,7 @@
 <section id="menu" hidden></section><div id="toast" role="status">Opening library…</div>
 <input hidden type="file" id="backup" aria-label="Choose an Arcline project">
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
+<p><strong>Brush studio</strong><br>Tap the brush at the top of the left rail. Choose a profile, width, opacity and pen response. Material controls shading, glow, cutouts and patterns. Save named presets per project. Tap the pipette and touch a stroke to reuse its brush.</p>
 <p><strong>Advanced guides</strong><br>Tap Guide and choose a tool at the bottom. Bend an existing sheet by tracing an arc from the orange edge. Change direction or strength, then tap Done. Repeat for another bend. Loft connects two or more ink strokes picked in order. Adjust tension before applying.</p>
 <p>Shapes start at the world origin. Pick a cube, pyramid, sphere or open tube, adjust segments and use the transform pad to position it. Orbit with a finger to inspect the preview. Done replaces the current guide. Cancel keeps it. Existing ink stays in place.</p>
 <p>Tap the guide name at the bottom and choose Save guide to store it in this sketch. Use Add guide → Saved guides to bring it back.</p>

@@ -55,7 +55,9 @@ function apply(lines,matrix,radius){
    point.fromArray(p,i).applyMatrix4(matrix).toArray(p,i)
    p[i+3]*=radius
   }
-  return [s,{...s,p}]
+    const changed={...s,p}
+    if(s.normal)changed.normal=point.fromArray(s.normal).transformDirection(matrix).toArray()
+    return [s,changed]
  }))
 }
 

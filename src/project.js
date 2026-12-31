@@ -1,3 +1,4 @@
+import {checkBrush,settings} from './brush.js'
 // v1 stores final world-space samples (x,y,z,radius), independent of screen DPI.
 const maxBytes=32*1024*1024
 const format='Arcline',version=1
@@ -8,7 +9,7 @@ function requireValid(ok){
  if(!ok)throw new Error('Invalid Arcline project. Choose an intact backup.')
 }
 
-function validate({strokes,guide,camera,surfaces}){
+function validate({strokes,guide,camera,surfaces,presets,activeBrush}){
  requireValid(Array.isArray(strokes))
  let count=0
  const lines=strokes.map(line=>{
@@ -18,13 +19,34 @@ function validate({strokes,guide,camera,surfaces}){
   count+=p.length/4
   if(count>300000)throw new Error('Project exceeds the 300,000 point limit.')
   requireValid(p.every((x,i)=>i%4===3?positive(x):finite(x)))
-  return {color,p}
+  const copy={color,p}
+  if(line.brush!==undefined){
+   requireValid(checkBrush(line.brush)&&color===line.brush.color&&vector(line.normal)&&Math.abs(Math.hypot(...line.normal)-1)<.001)
+   copy.brush=settings(line.brush)
+   copy.normal=line.normal
+   if(line.flow!==undefined){
+    requireValid(vector(line.flow,p.length/4)&&line.flow.every(f=>f>=0&&f<=1))
+    copy.flow=line.flow
+   }
+  }
+  return copy
  })
  const sheet=validateGuide(guide)
  requireValid(camera)
  const {yaw,pitch,d,target,flat}=camera
  requireValid(finite(yaw)&&finite(pitch)&&Math.abs(pitch)<=Math.PI/2&&positive(d)&&vector(target)&&typeof flat==='boolean')
  const result={strokes:lines,guide:sheet,camera:{yaw,pitch,d,target,flat}}
+ if(activeBrush!==undefined){
+  requireValid(checkBrush(activeBrush))
+  result.activeBrush=settings(activeBrush)
+ }
+ if(presets!==undefined){
+  requireValid(Array.isArray(presets)&&presets.length<=64)
+  result.presets=presets.map(preset=>{
+   requireValid(typeof preset?.name==='string'&&preset.name.trim().length>0&&preset.name.length<=48&&checkBrush(preset.brush))
+   return {name:preset.name,brush:settings(preset.brush)}
+  })
+ }
  if(surfaces!==undefined){
   requireValid(Array.isArray(surfaces)&&surfaces.length<=12&&surfaces.every(Boolean))
   result.surfaces=surfaces.map(validateGuide)

@@ -1,4 +1,6 @@
 import {geometryFor} from './surfaces.js'
+import {profiles,materials,patterns,defaults} from './brush.js'
+import {inkMaterials} from './ink.js'
 import * as T from 'three'
 const V=T.Vector3, scene=new T.Scene(),ray=new T.Raycaster(),Y=new V(0,1,0)
 const canvas=document.querySelector('#stage'),axis=document.querySelector('#axis')
@@ -7,32 +9,55 @@ try{gpu=new T.WebGLRenderer({canvas,alpha:true,antialias:true})}
 catch(error){document.querySelector('#toast').textContent='WebGL 2 is unavailable. Try Chrome with hardware acceleration enabled.';throw error}
 const {instance:{exports:wasm}}=await WebAssembly.instantiate(await (await fetch('./tubes.wasm')).arrayBuffer(),{env:{abort(){throw Error('Geometry error')}}})
 const base=65536,sides=8
-const inkMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 function geometry(strokes){
  let count=0
  for(let s of strokes)count+=s.p.length/4
  const pos=new Float32Array(count*sides*3),rgb=new Float32Array(pos.length),idx=new Uint32Array(count*sides*6)
+ const radial=new Float32Array(pos.length),surface=new Float32Array(count*sides*4),detail=new Uint8Array(surface.length)
+ const batches=inkMaterials.map(()=>[])
  let v=0,k=0
- for(const {p,color} of strokes){
+ for(const {p,color,brush=defaults,normal=[0,0,1],flow} of strokes){
+  const first=k,profile=profiles.indexOf(brush.profile),mode=materials.indexOf(brush.material)
+  const pattern=patterns.indexOf(brush.pattern)
   const n=p.length/4,out=base+p.length*4,mem=wasm.memory,extra=out+n*sides*12-mem.buffer.byteLength
   if(extra>0)mem.grow(Math.ceil(extra/65536))
   new Float32Array(mem.buffer,base,p.length).set(p)
-  wasm.tube(base,out,n,sides)
+  wasm.tube(base,out,n,sides,profile,...normal)
   pos.set(new Float32Array(mem.buffer,out,n*sides*3),v*3)
   const c=new T.Color(color)
   for(let i=0;i<n;i++)for(let j=0;j<sides;j++){
    c.toArray(rgb,v*3)
+   if(mode===3)radial[3*v]=p[4*i+3]
+   else for(let axis=0;axis<3;axis++)radial[3*v+axis]=pos[3*v+axis]-p[4*i+axis]
+   surface[4*v]=brush.opacity*.01*(flow?.[i]??1)
+   surface[4*v+1]=mode;surface[4*v+2]=pattern;surface[4*v+3]=brush.intensity*.01
+   detail[4*v]=Math.round(brush.angle*255/180);detail[4*v+1]=Math.round(brush.contrast*2.55)
+   detail[4*v+2]=profile===5?255:0;detail[4*v+3]=Math.round(brush.glow*2.55)
    if(i<n-1){
     const b=j===sides-1?v-j:v+1
     idx[k++]=v;idx[k++]=b;idx[k++]=v+sides;idx[k++]=b;idx[k++]=b+sides;idx[k++]=v+sides
    }
-   if((i===0||i===n-1)&&j>0&&j<sides-1){idx[k++]=v-j;idx[k++]=v;idx[k++]=v+1}
+   if((i===0||i===n-1)&&j>0&&j<sides-1){idx[k++]=v-j;idx[k++]=i?v:v+1;idx[k++]=i?v+1:v}
    v++
   }
+  const range=idx.subarray(first,k)
+  batches[mode===3?4:brush.opacity<100||flow||profile===5?1:0].push(range)
+  if(mode===1)batches[2].push(range)
+  if(mode===2&&brush.glow)batches[3].push(range)
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(rgb,3))
- geo.setIndex(new T.BufferAttribute(idx.subarray(0,k),1));return geo
+ geo.setAttribute('radial',new T.BufferAttribute(radial,3))
+ geo.setAttribute('surface',new T.BufferAttribute(surface,4))
+ geo.setAttribute('detail',new T.BufferAttribute(detail,4,true))
+ const indices=new Uint32Array(batches.reduce((n,parts)=>parts.reduce((m,p)=>m+p.length,n),0))
+ let offset=0
+ for(const pass of [0,2,1,3,4]){
+  const start=offset
+  for(const part of batches[pass]){indices.set(part,offset);offset+=part.length}
+  if(offset>start)geo.addGroup(start,offset-start,pass)
+ }
+ geo.setIndex(new T.BufferAttribute(indices,1));return geo
 }
 let ink,draft,sheet,highlight,painted
 function tint(s){
@@ -47,14 +72,14 @@ bounds.material.fog=false
 function replace(old,strokes){
  if(old){scene.remove(old);old.geometry.dispose()}
  if(!strokes.length)return
- const obj=new T.Mesh(geometry(strokes),inkMat);scene.add(obj);return obj
+ const obj=new T.Mesh(geometry(strokes),inkMaterials);scene.add(obj);return obj
 }
 export function paint(strokes,selected){
  painted=null
  if(highlight)highlight.remove(bounds)
  const active=selected?.size>0
  ink=replace(ink,active?strokes.filter(s=>!selected.has(s)):strokes)
- highlight=replace(highlight,active?[...selected].map(s=>({color:tint(s),p:s.p})):[])
+ highlight=replace(highlight,active?[...selected].map(s=>({...s,color:tint(s),brush:{...defaults,profile:s.brush?.profile||'Round'},flow:null})):[])
  if(highlight){
   highlight.geometry.computeBoundingBox()
   bounds.box.copy(highlight.geometry.boundingBox)
@@ -88,7 +113,7 @@ export function activeCamera(){return camera}
 export function preview(strokes){draft=replace(draft,strokes);render()}
 const floor=new T.GridHelper(80,100,0x829bad,0x99acba)
 floor.position.y=-1.38;floor.material.transparent=true;floor.material.opacity=.29;floor.material.depthWrite=false
-scene.add(floor);scene.fog=new T.FogExp2(0xeaf0f5,.05);inkMat.fog=false
+scene.add(floor);scene.fog=new T.FogExp2(0xeaf0f5,.05)
 export function toggleFloor(){floor.visible=!floor.visible;render();return floor.visible}
 const ortho=new T.OrthographicCamera(-1,1,1,-1,.01,500),persp=new T.PerspectiveCamera(36,1,.01,500)
 let camera=persp,dirty=false
@@ -101,6 +126,25 @@ export function restore(v){
  Object.assign(view,v,{target:new V().fromArray(v.target)});update()
 }
 export function cameraState(){return {...view,target:view.target.toArray()}}
+export function brushPreview(target,strokes){
+ const temp=new T.Scene(),mesh=new T.Mesh(geometry(strokes),inkMaterials)
+ const cam=new T.OrthographicCamera(-3,3,.78,-.78,.01,20)
+ cam.position.z=5
+ temp.add(mesh)
+ const ctx=target.getContext('2d')
+ const scale=Math.min(canvas.width/target.width,canvas.height/target.height,1)
+ const w=Math.floor(target.width*scale),h=Math.floor(target.height*scale),ratio=gpu.getPixelRatio()
+ try{
+  gpu.setViewport(0,0,w/ratio,h/ratio)
+  gpu.render(temp,cam)
+  ctx.clearRect(0,0,target.width,target.height)
+  ctx.drawImage(canvas,0,canvas.height-h,w,h,0,0,target.width,target.height)
+ }finally{
+  mesh.geometry.dispose()
+  gpu.setViewport(0,0,innerWidth,innerHeight)
+  gpu.render(scene,camera)
+ }
+}
 // Draw a library cover with the saved camera, without the editor's guide or cursor.
 export function cover(data){
  const {yaw,pitch,d,target,flat}=data.camera
@@ -109,7 +153,7 @@ export function cover(data){
  const center=new V().fromArray(target)
  cam.position.setFromSphericalCoords(d,Math.PI/2-pitch,yaw).add(center)
  cam.lookAt(center)
- const temp=new T.Scene(),mesh=new T.Mesh(geometry(data.strokes),inkMat)
+ const temp=new T.Scene(),mesh=new T.Mesh(geometry(data.strokes),inkMaterials)
  temp.add(mesh)
  const thumb=document.createElement('canvas')
  thumb.width=480;thumb.height=320

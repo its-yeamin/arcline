@@ -1,3 +1,5 @@
+import {studio} from './studio.js'
+import {stroke,point} from './brush.js'
 import './icons.js'
 import {connect,read,create,write} from './storage.js'
 import {library} from './library.js'
@@ -9,9 +11,16 @@ import {builder} from './builder.js'
 import {shapes} from './surfaces.js'
 let lib,item,session=null
 const $=id=>document.getElementById(id),canvas=$('stage'),menu=$('menu')
-let tool='pen',finger=false,pressure=true,width=5,color='#202e42',current,doc,history=[],future=[],timer,db,saving=0
+let tool='pen',finger=false,current,doc,history=[],future=[],timer,db,saving=0
 let draft=null,touches=new Map(),gesture=null,lastTap=null,blockUntil=0
 let selected=new Set()
+const brushes=studio({
+ pen:()=>setTool('pen'),toast,
+ persist(activeBrush,presets){
+  doc={...doc,activeBrush,presets}
+  save()
+ }
+})
 const selecting=()=>tool==='select'||tool==='subtract'
 const controls=controller({
  placement:()=>session?.placement(),
@@ -79,7 +88,8 @@ function step(from,to){
  if(!from.length||draft||session)return
  to.push({doc,selected})
  const state=from.pop()
- doc=state.doc;selected=selecting()?state.selected:new Set()
+ doc=doc.activeBrush?{...state.doc,activeBrush:doc.activeBrush,presets:doc.presets}:state.doc
+ selected=selecting()?state.selected:new Set()
  draw();save()
 }
 async function open(key){
@@ -89,7 +99,7 @@ async function open(key){
 }
 function enter(info,data){
  cancel();saving++;selected=new Set()
- item=info;current=info.name;history=[];future=[];doc=data
+ item=info;current=info.name;history=[];future=[];doc=data;brushes.init(data)
  $('library').hidden=true;$('editor').hidden=false
  S.restore(data.camera)
  $('name').textContent=current;setTool('pen');draw()
@@ -157,6 +167,8 @@ $('add').onclick=newDoc
 $('undo').onclick=()=>step(history,future);$('redo').onclick=()=>step(future,history)
 function setTool(t){
  if(session)return
+ if(t!=='pen')brushes.hide()
+ $('inject').classList.toggle('on',t==='inject')
  if(!['select','subtract'].includes(t)&&selected.size)choose(new Set())
  tool=t;for(let id of ['pen','guide','erase'])$(id).classList.toggle('on',id===t)
  selectionUI()
@@ -217,32 +229,20 @@ $('grid').onclick=()=>$('grid').classList.toggle('on',S.toggleFloor())
 $('grid').classList.add('on')
 $('projection').onclick=()=>{S.view.flat=!S.view.flat;S.update()}
 $('finger').onclick=()=>{$('finger').classList.toggle('on',finger=!finger);toast(finger?'Finger ink on · Two fingers pan and zoom':'One finger orbits')}
-$('pressure').onclick=()=>{$('pressure').classList.toggle('on',pressure=!pressure);toast(pressure?'Pen pressure on':'Fixed stroke width')}
-$('pressure').classList.add('on')
+$('inject').onclick=()=>{
+ const arm=tool!=='inject'
+ setTool(arm?'inject':'pen')
+ if(arm)toast('Touch a stroke to sample its brush',0)
+}
 $('info').onclick=()=>$('intro').showModal()
 $('dismiss').onclick=()=>$('intro').close()
-function brush(){
- $('value').textContent=width+' px';$('dot').style.width=$('dot').style.height=Math.min(24,width+2)+'px'
- $('picker').value=color;$('color').style.setProperty('--color',color)
- for(let b of $('colors').children)b.classList.toggle('selected',b.title===color)
-}
-for(let sw of ['#202e42','#f24930','#ffb42c','#1ca689','#317ce2','#9354d8','#ffffff']){
- const b=document.createElement('button');b.innerHTML='<span></span>';b.title=sw;b.style.setProperty('--sw',sw)
- b.onclick=()=>{color=sw;setTool('pen');brush()};$('colors').append(b)
-}
-$('picker').oninput=e=>{color=e.target.value;setTool('pen');brush()}
-$('size').onclick=()=>{
- popup('size',[]);menu.innerHTML='<label>Stroke width<input type="range" min="1" max="40" value="'+width+'"></label>'
- menu.style.left='84px';menu.style.top=Math.min(innerHeight-130,$('size').getBoundingClientRect().top)+'px'
- menu.querySelector('input').oninput=e=>{width=Number(e.target.value);brush()}
-}
-brush()
 function cancel(){
  controls.cancel()
  draft=null;gesture=null;touches.clear();S.preview([]);if(doc&&!session){S.paint(doc.strokes,selected);selectionUI()}
 }
 function sample(e){
  const x=e.clientX,y=e.clientY,d=draft
+ if(d.inject){d.source=d.inject(x,y)||d.source;return}
  if(d.rails){
   const prev=d.prev||{x,y}
   const steps=Math.max(1,Math.ceil(Math.hypot(x-prev.x,y-prev.y)/6))
@@ -273,11 +273,11 @@ function sample(e){
  const px=S.worldPixel()
  if(d.last&&d.last.distanceTo(pt)<px*(d.tool==='guide'?4:1.15))return
  if(!d.last||(d.tool!=='guide'&&d.last.distanceTo(pt)>px*100)){
- d.part={color:d.tool==='guide'?'#1595bf':color,p:[]};d.lines.push(d.part)
+ d.part=d.tool==='guide'?{color:'#1595bf',p:[]}:stroke(brushes.get(),S.activeCamera().getWorldDirection(pt.clone()).negate().toArray());d.lines.push(d.part)
  }
  d.last=pt
- const force=pressure&&e.pointerType==='pen'&&e.pressure>0?.25+e.pressure*1.35:1
- d.part.p.push(...pt.toArray(),px*(d.tool==='guide'?1.5:width*force*.5))
+ if(d.tool==='guide')d.part.p.push(...pt.toArray(),px*1.5)
+ else point(d.part,pt.toArray(),px,e.pointerType==='pen'?e.pressure:0)
 }
 let scheduled=false
 function preview(){
@@ -296,6 +296,7 @@ function updatePreview(){
 }
 function commit(){
  const d=draft;draft=null;S.preview([])
+ if(d.inject){if(d.source)brushes.sample(d.source);else toast('No stroke found · Tap ink or cancel with the pipette');return}
  if(d.rails){session.add(d.hits);return}
  if(d.pick){choose(d.working);return}
  if(d.tool==='erase'){if(d.remaining.length!==doc.strokes.length)edit({strokes:d.remaining});return}
@@ -309,7 +310,7 @@ function commit(){
  S.orbit(-105,Math.abs(a[1]-b[1])<.45?85:35);save();toast('Guide ready · Draw on the blue sheet');return
  }
  if(!d.lines.length){toast('Outside the guide · Draw on the blue area');return}
- for(let {p} of d.lines)if(p.length===4)p.push(p[0]+p[3]*.1,p[1],p[2],p[3])
+ for(let {p,flow} of d.lines)if(p.length===4){p.push(p[0]+p[3]*.1,p[1],p[2],p[3]);if(flow)flow.push(flow[0])}
  edit({strokes:doc.strokes.concat(d.lines)})
 }
 function pair(){
@@ -335,6 +336,7 @@ canvas.onpointerdown=e=>{
  if(draft)return
  if(session?.solid){gesture={x,y,id};return}
  draft={type:e.pointerType,id,tool:!session&&e.button===5?'erase':tool,lines:[],remaining:doc.strokes}
+ if(draft.tool==='inject')draft.inject=S.picker(doc.strokes,true)
  if(session?.isLoft){
   draft.rails=S.picker(doc.strokes,true);draft.hits=new Set()
  }
@@ -392,6 +394,7 @@ window.onkeydown=e=>{
  if(!doc||$('intro').open||draft||e.target.tagName==='INPUT')return
  const k=e.key.toLowerCase()
  if(controls.busy()){if(k==='escape')controls.cancel();return}
+ if(k==='escape'&&(!$('studio').hidden||tool==='inject')){brushes.hide();setTool('pen');return}
  if(session){if(k==='escape')session.cancel();else if(k==='Enter'&&e.target.tagName!=='BUTTON')$('doneGuide').click();return}
  if(selecting()&&k==='escape'){choose(new Set());return}
  if(selecting()&&k==='a'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('pickAll').click();return}
