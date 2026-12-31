@@ -1,3 +1,4 @@
+import {visible} from './groups.js'
 import {geometryFor} from './surfaces.js'
 import {profiles,materials,patterns,defaults} from './brush.js'
 import {inkMaterials} from './ink.js'
@@ -153,7 +154,7 @@ export function cover(data){
  const center=new V().fromArray(target)
  cam.position.setFromSphericalCoords(d,Math.PI/2-pitch,yaw).add(center)
  cam.lookAt(center)
- const temp=new T.Scene(),mesh=new T.Mesh(geometry(data.strokes),inkMaterials)
+ const temp=new T.Scene(),mesh=new T.Mesh(geometry(visible(data)),inkMaterials)
  temp.add(mesh)
  const thumb=document.createElement('canvas')
  thumb.width=480;thumb.height=320

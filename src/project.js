@@ -9,8 +9,18 @@ function requireValid(ok){
  if(!ok)throw new Error('Invalid Arcline project. Choose an intact backup.')
 }
 
-function validate({strokes,guide,camera,surfaces,presets,activeBrush}){
+function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,activeGroup,solo}){
  requireValid(Array.isArray(strokes))
+ const ids=new Set()
+ if(groups!==undefined){
+  requireValid(Array.isArray(groups)&&groups.length>0&&groups.length<=512)
+  groups=groups.map(g=>{
+   requireValid(Number.isSafeInteger(g?.id)&&g.id>0&&!ids.has(g.id)&&typeof g.name==='string'&&g.name.trim()&&g.name.length<=64&&typeof g.hidden==='boolean')
+   ids.add(g.id)
+   return {id:g.id,name:g.name,hidden:g.hidden}
+  })
+  requireValid(ids.has(activeGroup)&&(solo==null||ids.has(solo)))
+ }
  let count=0
  const lines=strokes.map(line=>{
   requireValid(line&&typeof line.color==='string'&&/^#[0-9a-f]{6}$/i.test(line.color))
@@ -20,6 +30,7 @@ function validate({strokes,guide,camera,surfaces,presets,activeBrush}){
   if(count>300000)throw new Error('Project exceeds the 300,000 point limit.')
   requireValid(p.every((x,i)=>i%4===3?positive(x):finite(x)))
   const copy={color,p}
+  if(groups){requireValid(ids.has(line.group));copy.group=line.group}
   if(line.brush!==undefined){
    requireValid(checkBrush(line.brush)&&color===line.brush.color&&vector(line.normal)&&Math.abs(Math.hypot(...line.normal)-1)<.001)
    copy.brush=settings(line.brush)
@@ -36,6 +47,7 @@ function validate({strokes,guide,camera,surfaces,presets,activeBrush}){
  const {yaw,pitch,d,target,flat}=camera
  requireValid(finite(yaw)&&finite(pitch)&&Math.abs(pitch)<=Math.PI/2&&positive(d)&&vector(target)&&typeof flat==='boolean')
  const result={strokes:lines,guide:sheet,camera:{yaw,pitch,d,target,flat}}
+ if(groups)Object.assign(result,{groups,activeGroup,...(solo!==undefined?{solo}:{})})
  if(activeBrush!==undefined){
   requireValid(checkBrush(activeBrush))
   result.activeBrush=settings(activeBrush)

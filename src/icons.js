@@ -1,4 +1,8 @@
 const paths={
+layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+grip:'M6 9h12M6 15h12',
+send:'M3 12h16M13 6l6 6-6 6M22 5v14',
 brush:'M9 14 18 3q2-2 3 1L11 16M10 15C3 11 7 20 2 20q10 3 9-4z',
 sample:'M14 5l5 5m-6-4 5 5-9 9H4v-5zM15 7l4-4a2 2 0 0 1 3 3l-4 4',
 select:'M4 3l16 8-7 2 5 7-3 2-5-7-4 5z',
@@ -26,7 +30,8 @@ cube:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10',
 finger:'M8 13V5a1.7 1.7 0 0 1 3.4 0v7-3a1.7 1.7 0 0 1 3.4 0v3-2a1.7 1.7 0 0 1 3.4 0v3-1a1.6 1.6 0 0 1 3.2 0v4l-3 6H10L3 14q-1-3 2-2l3 3z',
 plane:'M2 12l10-6 10 6-10 6zM12 6v12M7 9l10 6M7 15l10-6',
 x:'M6 6l12 12M6 18 18 6'}
-for(const el of document.querySelectorAll('[data-i]')){
+for(const el of document.querySelectorAll('[data-i]'))icon(el)
+export function icon(el){
  el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[el.dataset.i]+'"/></svg>')
  if(el.title)el.setAttribute('aria-label',el.title)
 }

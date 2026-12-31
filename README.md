@@ -10,6 +10,17 @@ Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house 
 - Choose **New folder** and move projects into it, or open a folder before creating or importing a project. Folders are one level deep. Deleting a folder keeps all its drawings in All projects.
 - Search by name in the current view, sort by name or last modification, or choose **Recent** for the last twelve projects. Backups cover one sketch each. Folder membership is local.
 
+## Stage
+
+Open the stack icon near Undo and Redo. Older sketches open in Group 1. Groups organize 3D strokes, so changing row order keeps their depth and position.
+
+- **Draw** into the dark row. Tap **+** to add above it. Double-tap a name or use Rename. Drag the handle on the left to reorder or use ↑ and ↓.
+- **Visibility** — tap the eye to hide or show. Hidden ink is excluded from selection, erasing, sampling, Loft and thumbnails. Show a hidden active group before drawing. Hold the eye or use Solo to isolate. Tap another name to switch solo, then End solo to restore prior visibility.
+- **Batch edits** — check rows or hold a name and tap more names. Duplicate creates copies at the top in the same 3D positions. Merge combines checked groups into one visible top group. Delete asks for confirmation. Without checks, actions target the active row. Undo and Redo include group edits.
+- **Move strokes** — sweep in Select mode or use Select ink on one or more groups. Tap the arrow beside the destination eye. A hidden destination conceals transferred ink. Close Stage to use the transform pad.
+- **Resources** lists saved guides and lets you save the current one. **Environment** provides floor grid, projection and view reset controls.
+- Sketches store up to 512 groups. Project backups include membership, row order, active group, visibility and solo. Use an updated Arcline installation to preserve groups when editing backups.
+
 ## Try it
 
 1. Open Cloud Racer and drag one finger to orbit, then use two fingers to zoom and pan. The sample is editable. New sketch starts on a view-facing sheet. Use the top-left house to reopen the library.
@@ -50,7 +61,7 @@ Tap the bottom guide name → **Save guide** to store the sheet and free the act
 4. Rotation and scaling use the center of the selected strokes’ combined bounds. Scale **All** changes the stroke radii as well as coordinates. Single-axis scaling stretches the centerlines while preserving brush width.
 5. **Duplicate** selects copies in place. Move them away to see the originals. The trash button deletes selected ink. Undo restores it. **Clear** deselects. Switch to Pen to resume drawing.
 
-Keyboard shortcuts include W or V for selection polarity, Ctrl+A for all strokes in selection mode, Shift+D for duplicate, Delete for removal and Escape to cancel a pad drag or clear selection. Selection highlights and handles are temporary. Saved projects, exports and thumbnails use the actual colors and geometry.
+Keyboard shortcuts include W or V for selection polarity, Ctrl+A for all visible strokes in selection mode, Shift+D for duplicate, Delete for removal and Escape to cancel a pad drag or clear selection. Selection highlights and handles are temporary. Saved projects, exports and thumbnails use the actual colors and geometry.
 
 ## Back up and reopen a project
 
