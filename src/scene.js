@@ -413,3 +413,17 @@ export function imageScene(data){
   clean[2].dispose();clean[3].dispose()
  }}
 }
+
+// Share scratch memory with the tube builder only for the duration of a batch.
+export function deform(points,steps,{mode,radius,inner,strength}){
+ const mem=wasm.memory,extra=base+points.byteLength-mem.buffer.byteLength
+ if(extra>0)mem.grow(Math.ceil(extra/65536))
+ const data=new Float64Array(mem.buffer,base,points.length)
+ data.set(points)
+ let changed=false
+ for(const [x,y,dx,dy] of steps){
+  if(wasm.deform(base,points.length/3,mode,x,y,dx,dy,radius,inner,strength))changed=true
+ }
+ if(changed)points.set(data)
+ return changed
+}

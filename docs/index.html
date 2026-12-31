@@ -67,11 +67,30 @@
 <div class="bar bottom"><button id="finger" data-i="finger" title="Finger drawing">Finger draw</button><em></em><button id="surface" data-i="plane">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button>
 <div id="guideTools" hidden><button id="bend">Bend</button><button id="loft">Loft</button><button id="shapes" data-i="cube">Shapes</button></div>
 <div id="guideActions" hidden><button id="cancelGuide">Cancel</button><button id="doneGuide">Done</button></div>
+<div id="liqActions" hidden>
+ <button id="liqSwitch">Transform</button><em></em><button id="liqReset">Undo all</button>
+ <button id="liqCompare" data-i="eye" title="Hold to compare"><span>Compare</span></button>
+ <button id="liqCancel" title="Cancel Liquify" data-i="x"></button>
+ <button id="liqApply" data-i="check" title="Apply Liquify"><span>Apply</span></button>
+</div>
 <div id="selection" hidden>
+ <button id="liquify" data-i="liquify" title="Liquify"><span>Liquify</span></button>
  <button id="pickAll">All</button><button id="clearPick">Clear</button><em></em>
  <button id="duplicate" data-i="copy" title="Duplicate"><span>Duplicate</span></button>
  <button id="reflect" title="Mirror selected strokes" data-i="mirror" hidden></button><button id="removePick" data-i="trash" title="Delete selected strokes"></button>
 </div></div>
+<div id="liqCursor" hidden><div id="liqCore"></div></div>
+<aside id="liqPanel" class="bar" hidden aria-label="Liquify">
+ <b>Liquify</b><small id="liqCount"></small>
+ <div id="liqChooser"><button id="liqGrip" title="Drag vertically to change mode" data-i="grip"></button>
+ <select id="liqMode" aria-label="Liquify mode"><option>Push</option><option>Pinch</option><option>Comb</option></select></div>
+ <div id="liqSliders">
+  <label>Size<input aria-label="Liquify size" type="range" min="16" max="480" value="180" id="liqSize"><output id="liqSizeOut"></output></label>
+  <label>Range<input aria-label="Liquify range" type="range" min="0" max="100" value="30" id="liqRange"><output id="liqRangeOut"></output></label>
+  <label>Strength<input aria-label="Liquify strength" type="range" min="0" max="100" value="65" id="liqStrength"><output id="liqStrengthOut"></output></label>
+ </div>
+ <small id="liqHint"></small>
+</aside>
 <aside id="imagePlacement" class="bar" hidden>
  <b>Place image</b><span id="imageTitle"></span>
  <small>Use the transform pad to move, rotate or scale. Orbit to check depth.</small>
@@ -176,6 +195,7 @@
 <p><strong>Advanced guides</strong><br>Tap Guide and choose a tool at the bottom. Bend an existing sheet by tracing an arc from the orange edge. Change direction or strength, then tap Done. Repeat for another bend. Loft connects two or more ink strokes picked in order. Adjust tension before applying.</p>
 <p>Shapes start at the world origin. Pick a cube, pyramid, sphere or open tube, adjust segments and use the transform pad to position it. Orbit with a finger to inspect the preview. Done replaces the current guide. Cancel keeps it. Existing ink stays in place.</p>
 <p>Tap the guide name at the bottom and choose Save guide to store it in this sketch. Use Add guide → Saved guides to bring it back.</p>
+<p><strong>Liquify</strong><br>Select ink and tap Liquify below. Push follows your drag, Pinch gathers points toward the center, and Comb smooths uneven strokes. Size sets the diameter on screen. Range sets the full-strength area. Drag the pen to preview. Hold Compare to see the original. Undo steps back one pass and Undo all resets the session. Transform switches to the pad. Apply saves the result and returns to Pen. × discards it.</p>
 <p><strong>Select and transform</strong><br>Sweep the pen across strokes. Tap Select again to subtract. A guide shields ink behind it, so close the guide first to reach hidden strokes. All selects visible strokes. Duplicate places selected copies over the originals.</p>
 <p>Choose Move, Rotate or Scale and drag the lower-right pad. View follows the screen. X, Y and Z use world axes. Drag right or up to increase. Free rotates like a trackball. Snap locks view movement to one direction and rotation to 15° steps. Switch to Pen to finish.</p>
 <p><strong>Project library</strong><br>Tap a sketch to open it. Use its ••• menu to rename, duplicate, move, export or delete it. The house at the top left returns here.</p>

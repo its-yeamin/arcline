@@ -43,6 +43,17 @@ Open **Stage → Resources → + Image** or use **Import image** from the bottom
 
 References are stored locally. **Exported backups include the image pixels and filenames, even for hidden references.** Remove private references from a copy before sharing. The combined backup limit remains 32 MiB.
 
+## Liquify
+
+1. Tap **Select** and sweep through strokes, or use **Stage → Select ink** for a group. Tap **Liquify** in the bottom bar. Only the selected strokes can change. Preview uses the actual stroke colors.
+2. Choose a mode on the left or drag its grip vertically. **Push** moves points with your drag. **Pinch** pulls them toward the brush center. **Comb** smooths uneven strokes on repeated passes while keeping the endpoints fixed.
+3. **Size** controls the outer diameter in screen pixels. **Range** sets the full-strength inner circle. Influence fades smoothly between the two circles. **Strength** controls how much a pass changes the drawing.
+4. Drag with your pen or mouse. With Finger draw off, orbit with one finger. Pan and zoom with two. The brush stays the same size on screen. Each pass preserves the depth of each point relative to the current camera. Orbit between passes to edit in another direction. Selected strokes at different depths can move together under the same brush.
+5. The top arrows undo and redo individual passes. **Undo all** restores the starting selection. Hold **Compare** to inspect the original, then release to resume the preview. Switch to **Transform** to use the 3D pad within the session and tap **Liquify** to continue shaping.
+6. **Apply** saves the whole session as one undoable edit and returns to Pen. **×** or Escape discards the session and returns to selection. Apply before closing the app. Preview edits are temporary.
+
+The WebAssembly brush edits stroke samples directly. Sparse segments can gain interpolated samples for local edits, including pressure width and opacity. Liquify does not deform image planes or guides.
+
 ## Erase and Vacuum
 
 Tap **Erase** or press **E** to enter Partial mode. Repeat to switch between Partial and Vacuum, or use the two buttons in the eraser panel. The Size slider adjusts the ring diameter from 2 to 160 screen pixels. It remembers your setting on this device independently of brush width.

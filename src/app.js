@@ -1,3 +1,4 @@
+import {liquify} from './liquify.js'
 import {exportModel} from './export-model.js'
 import {exportImage} from './export-image.js'
 import {board} from './board.js'
@@ -49,9 +50,9 @@ $('reflect').onclick=()=>{
  edit({strokes:doc.strokes.concat(copies)},new Set(copies))
 }
 const controls=controller({
- placement:()=>session?.placement(),
- begin:()=>!draft&&!gesture&&selecting()?selected:null,
- finish:changes=>edit({strokes:doc.strokes.map(s=>changes.get(s)||s)},new Set(changes.values()))
+ placement:()=>session?.placement?.(),
+ begin:()=>!draft&&!gesture&&selecting()?(session?.liquid?session.selection():selected):null,
+ finish:changes=>session?.liquid?session.transformed(changes):edit({strokes:doc.strokes.map(s=>changes.get(s)||s)},new Set(changes.values()))
 })
 function selectionUI(lines=selected){
  const enabled=selecting()
@@ -63,7 +64,7 @@ function selectionUI(lines=selected){
  $('polarity').textContent=tool==='subtract'?'Deselect':'Select'
  $('select').classList.toggle('on',enabled)
  $('editor').classList.toggle('selecting',enabled)
- for(const id of ['clearPick','duplicate','removePick','reflect'])$(id).disabled=!lines.size
+ for(const id of ['clearPick','duplicate','removePick','reflect','liquify'])$(id).disabled=!lines.size
  controls.show(enabled?lines.size:0)
 }
 function choose(lines){
@@ -71,6 +72,20 @@ function choose(lines){
  stage.refresh()
  S.paint(ink,selected)
  selectionUI()
+}
+$('liquify').onclick=()=>{
+ if(!selected.size||session||draft||gesture)return
+ stage.close();aids.hide();toast('')
+ const total=doc.strokes.reduce((n,s)=>n+s.p.length/4,0)
+ session=liquify({selected,ink,total,controls,exit(changes,apply){
+  session=null
+  if(apply){
+   selected=new Set()
+   setTool('pen')
+  }
+  if(changes)edit({strokes:doc.strokes.map(s=>changes.get(s)||s)})
+  else draw()
+ }})
 }
 $('pickAll').onclick=()=>choose(new Set(ink))
 $('clearPick').onclick=()=>choose(new Set())
@@ -123,7 +138,7 @@ function step(from,to){
  to.push({doc,selected})
  stage.clear()
  const state=from.pop()
- doc=doc.activeBrush?{...state.doc,activeBrush:doc.activeBrush,presets:doc.presets}:state.doc
+ doc=doc.activeBrush?{...state.doc,activeBrush:doc.activeBrush,...(doc.presets?{presets:doc.presets}:{})}:state.doc
  selected=selecting()?state.selected:new Set()
  draw();save()
 }
@@ -199,7 +214,8 @@ async function newDoc(){
  }catch(err){toast(err.message,5000)}
 }
 $('add').onclick=newDoc
-$('undo').onclick=()=>step(history,future);$('redo').onclick=()=>step(future,history)
+$('undo').onclick=()=>session?.liquid?session.step(false):step(history,future)
+$('redo').onclick=()=>session?.liquid?session.step(true):step(future,history)
 const cursor=$('eraseCursor'),diameter=$('eraseSize')
 let vacuum=false
 try{
@@ -233,7 +249,7 @@ diameter.oninput=()=>{
 diameter.onchange=diameter.onpointerup=diameter.onblur=()=>{cursor.hidden=true}
 $('partial').onclick=()=>{vacuum=false;eraseUI()}
 $('vacuum').onclick=()=>{vacuum=true;eraseUI()}
-canvas.onpointerleave=()=>{cursor.hidden=true}
+canvas.onpointerleave=()=>{cursor.hidden=true;session?.hide?.()}
 function setTool(t){
  if(t==='guide'&&tracing())return traceWarning()
  stage.clear()
@@ -383,11 +399,15 @@ $('info').onclick=()=>$('intro').showModal()
 $('dismiss').onclick=()=>$('intro').close()
 function cancel(){
  controls.cancel()
+ session?.abort?.()
  cursor.hidden=true
- draft=null;gesture=null;touches.clear();S.preview([]);if(doc&&!session){S.paint(ink,selected);selectionUI()}
+ draft=null;gesture=null;touches.clear()
+ if(!session?.liquid)S.preview([])
+ if(doc&&!session){S.paint(ink,selected);selectionUI()}
 }
 function sample(e){
  const x=e.clientX,y=e.clientY,d=draft
+ if(d.liquid){session.move(x,y);return}
  if(d.inject){d.source=d.inject(x,y)||d.source;return}
  if(d.rails){
   const prev=d.prev||{x,y}
@@ -457,6 +477,7 @@ function preview(){
 }
 function updatePreview(){
  if(!draft)return
+ if(draft.liquid){session.preview();return}
  if(draft.pick){
   if(draft.dirty){S.sweep(ink,draft.working);selectionUI(draft.working);draft.dirty=false}
   return
@@ -470,7 +491,9 @@ function updatePreview(){
  }
 }
 function commit(){
- const d=draft;draft=null;S.preview([])
+ const d=draft;draft=null
+ if(d.liquid){session.finish();return}
+ S.preview([])
  clearTimeout(d.timer)
  if(d.raw&&aids.smooth&&!d.lock)project(d,d.raw)
  if(d.path)d.lines=shapeLines(d)??d.lines
@@ -507,9 +530,14 @@ canvas.onpointerdown=e=>{
  if(e.pointerType==='touch'){
  if(draft?.type==='pen'||performance.now()<blockUntil)return
  cursor.hidden=true
+ session?.hide?.()
  touches.set(id,{x,y})
  if(touches.size>=2){
- if(draft?.type==='touch'){draft=null;S.preview([]);if(!session)choose(selected)}
+ if(draft?.type==='touch'){
+  if(draft.liquid)session.abort()
+  else{S.preview([]);if(!session)choose(selected)}
+  draft=null
+ }
  gesture={pair:pair()};lastTap=null;return
  }
  if(!finger||session?.solid){gesture={x,y,id,start:performance.now(),tx:x,ty:y};return}
@@ -519,6 +547,10 @@ canvas.onpointerdown=e=>{
  }else if(e.button!==0||e.shiftKey){gesture={x,y,id,pan:e.button===1};return}
  if(draft)return
  if(session?.solid){gesture={x,y,id};return}
+ if(session?.liquid){
+  draft={type:e.pointerType,id,liquid:true}
+  session.begin(x,y);return
+ }
  draft={type:e.pointerType,id,tool:!session&&e.button===5?'erase':tool,lines:[]}
  if(draft.tool==='erase')draft.erase=S.beginErase(ink,+diameter.value/2,vacuum)
  if(draft.tool==='pen'&&!shown(doc,doc.groups.find(g=>g.id===doc.activeGroup))){
@@ -535,6 +567,7 @@ canvas.onpointerdown=e=>{
 }
 canvas.onpointermove=e=>{
  const id=e.pointerId,x=e.clientX,y=e.clientY
+ if(!draft&&!gesture&&session?.liquid&&e.pointerType!=='touch')session.cursorAt(x,y)
  if(!draft&&!gesture&&tool==='erase'&&e.pointerType!=='touch')ring(x,y)
  if(draft?.id===id){
  if(touches.has(id))touches.set(id,{x,y})
@@ -560,7 +593,7 @@ canvas.onpointerup=e=>{
  touches.delete(id)
  if(draft?.id===id){
  if(draft.type==='pen')blockUntil=performance.now()+120
- if(draft.pick||draft.rails||draft.erase)sample(e)
+ if(draft.pick||draft.rails||draft.erase||draft.liquid)sample(e)
  if(draft.lock)draft.tip={x:e.clientX,y:e.clientY,pressure:draft.tip.pressure}
  commit()
  }
@@ -581,11 +614,17 @@ canvas.onwheel=e=>{e.preventDefault();if(!draft&&!controls.busy())S.panZoom(e.cl
 window.addEventListener('blur',cancel)
 window.addEventListener('resize',()=>{menu.hidden=true;cancel()})
 window.onkeydown=e=>{
- if(!doc||$('intro').open||$('imageExport').open||$('modelExport').open||draft||(e.target.tagName==='INPUT'&&e.target!==diameter))return
+ if(!doc||$('intro').open||$('imageExport').open||$('modelExport').open||draft||(e.target.tagName==='INPUT'&&e.target!==diameter&&!session?.liquid))return
  const k=e.key.toLowerCase()
  if(controls.busy()){if(k==='escape')controls.cancel();return}
  if(k==='escape'&&!$('stagePanel').hidden){stage.close();return}
  if(k==='escape'&&(!$('studio').hidden||tool==='inject')){brushes.hide();setTool('pen');return}
+ if(session?.liquid){
+  if(k==='escape')session.cancel()
+  else if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();session.step(e.shiftKey)}
+  else if(k==='enter'&&!['BUTTON','SELECT'].includes(e.target.tagName))session.apply()
+  return
+ }
  if(session){if(k==='escape')session.cancel();else if(k==='Enter'&&e.target.tagName!=='BUTTON')$('doneGuide').click();return}
  if(k==='escape'&&!$('assistPanel').hidden){aids.hide();return}
  if(k==='x'&&e.shiftKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();aids.toggleMirror();return}

@@ -1,3 +1,4 @@
+import {testLiquify} from './test-liquify.mjs'
 import {testModel} from './test-model.mjs'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -818,6 +819,7 @@ assert.deepEqual(errors,[])
 console.log('PASS offline 4096 PNG, alpha, tile seams, clean selected ink, current view, ortho crop, reference opt-in, JPEG and cancel')
 }
 await testModel(page,restore,read)
+await testLiquify(page,restore,read)
 assert.deepEqual(errors,[])
 // Simulate an existing installation without touching a real user profile.
 const legacy=await browser.newPage()

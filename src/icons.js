@@ -1,4 +1,6 @@
 const paths={
+liquify:'M3 7c6 0 5-4 11-4a7 7 0 0 1 0 14c-6 0-5-4-11-4M3 10h11a2 2 0 1 0-2-2M3 17c5 0 6 4 11 4',
+check:'M4 12l5 5L20 6',
 vacuum:'M4 20h16l-2-5H6zM9 15V9a3 3 0 0 1 3-3h4a2 2 0 0 0 2-2V2M13 15v-4a1 1 0 0 1 1-1h2a6 6 0 0 0 6-6V2M8 18h8',
 assist:'M3 19 18 4l3 3L6 22zM15 7l2 2M11 11l2 2M7 15l2 2M4 3v6M1 6h6',
 mirror:'M12 2v20M9 5 2 17h7zM15 5l7 12h-7z',

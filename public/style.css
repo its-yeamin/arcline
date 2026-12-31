@@ -418,3 +418,30 @@ dialog::backdrop{background:#22354b55}
 #modelExport footer{border-top:1px solid #e3eaf0;padding-top:14px}
 #saveModel{background:var(--accent);color:white;height:46px;padding:0 16px}
 #modelExport #modelStatus.error{color:#b52918}
+
+/* Liquify */
+.liquifying :is(.project,.tools,.actions em,#openStage,#add,#aids,#selection,#board,.status){display:none!important}
+#liqPanel{left:var(--gap);top:50%;transform:translateY(-50%);flex-direction:column;align-items:stretch;width:192px;max-height:calc(100dvh - 155px);overflow:auto;padding:14px;gap:6px}
+#liqPanel>*{flex-shrink:0}
+#liqPanel b{font-size:18px;letter-spacing:-.4px}
+#liqPanel small{color:#516379;font-size:12px}
+#liqChooser,#liqSliders,#liqActions{display:flex;align-items:center;gap:3px}
+#liqChooser{margin:5px 0;background:#edf3f7;border-radius:10px}
+#liqGrip{touch-action:none;cursor:ns-resize}
+#liqMode{flex:1;height:44px;background:transparent;border:none;font:600 14px system-ui;color:var(--ink);margin-right:8px}
+#liqSliders{justify-content:space-between}
+#liqSliders label{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;font-weight:600}
+#liqSliders input{writing-mode:vertical-lr;direction:rtl;width:42px;height:clamp(90px,26dvh,230px);margin:0;touch-action:none}
+#liqSliders output{font-size:11px;color:#516379}
+#liqHint{margin-top:5px;padding-top:10px;border-top:1px solid #e4e9ef}
+#liqCompare{touch-action:none}
+#liqApply,#liqApply:hover{background:#08775a;color:white}
+#liqCursor{--ring:#167354;position:fixed;z-index:2;pointer-events:none;transform:translate(-50%,-50%);display:grid;place-items:center}
+#liqCursor[data-mode=Pinch]{--ring:#bd511f}
+#liqCursor[data-mode=Comb]{--ring:#3269b9}
+#liqCursor,#liqCore{border:1.5px solid var(--ring);border-radius:50%;box-shadow:0 0 0 1px #ffffffda,inset 0 0 0 1px #ffffffda}
+#liqCore{position:absolute;background:color-mix(in srgb,var(--ring) 8%,transparent)}
+#liqCursor:after{content:'';position:absolute;width:4px;height:4px;border-radius:100%;background:var(--ring)}
+@media(max-width:940px){.selecting .status,.selecting .help span{display:none}.selecting #finger{font-size:0;gap:0}}
+@media(max-width:710px){#liqActions span,#liqActions em{display:none}#liqActions button{font-size:12px;padding:0 6px}#liqPanel{width:162px;padding:8px}#liqSliders label{font-size:11px}.liquifying .bottom{max-width:98vw}.selecting #selection button{padding:0 6px;min-width:37px}}
+@media(max-height:520px){#liqPanel{top:6px;transform:none;max-height:calc(100dvh - 79px);padding:8px}#liqCount,#liqHint{display:none}}
