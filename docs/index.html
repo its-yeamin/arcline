@@ -125,7 +125,28 @@
 <section id="menu" hidden></section><div id="toast" role="status">Opening library…</div>
 <input hidden type="file" id="photoFile" accept="image/png,image/jpeg,image/webp" aria-label="Choose a reference image">
 <input hidden type="file" id="backup" aria-label="Choose an Arcline project">
+<dialog id="imageExport" aria-labelledby="exportTitle">
+ <header><h2 id="exportTitle">Export image</h2><button id="closeExport" title="Close export" data-i="x"></button></header>
+ <div class="exportBody">
+  <div id="framing">
+   <div id="previewMat"><canvas id="exportPreview" aria-label="Export preview"></canvas></div>
+   <div><span id="exportCamera"></span><strong id="exportPixels"></strong></div>
+   <small id="exportHint"></small>
+  </div>
+  <fieldset id="exportSettings">
+   <label>Format<select id="exportFormat"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
+   <label>Frame<select id="exportRatio"><option value="view">Current view</option><option>1:1</option><option>4:3</option><option>3:4</option><option>16:9</option><option>9:16</option><option>4:5</option><option>3:2</option><option>2:3</option></select></label>
+   <label>Long edge<select id="exportSize"><option value="screen">Screen pixels</option><option value="1024">1024 px</option><option value="2048" selected>2048 px</option><option value="3840">3840 px</option><option value="4096">4096 px</option><option value="custom">Custom</option></select></label>
+   <label id="customRow" hidden>Pixels<input id="exportCustom" type="number" inputmode="numeric" min="64" max="4096" value="3000"></label>
+   <label>Background<select id="exportBackground"><option value="studio">Studio</option><option value="transparent">Transparent</option><option value="solid">Solid color</option></select></label>
+   <label id="solidRow" hidden>Color<input type="color" value="#ffffff" id="exportColor"></label>
+   <label id="planeRow"><input type="checkbox" id="exportPlanes"> Include visible 3D images</label>
+  </fieldset>
+ </div>
+ <footer><span id="exportStatus" role="status"></span><button id="saveImage">Download PNG</button></footer>
+</dialog>
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
+<p><strong>Export image</strong><br>Frame your drawing, tap the project name and choose Export image. Current view keeps your framing. Other ratios crop around the center. For a transparent background choose PNG. Enable visible 3D images only if you want to include reference planes. Use Export project for an editable backup.</p>
 <p><strong>Image references</strong><br>Open Stage → Resources → + Image. Choose a photo and use the pad to position it. Done activates tracing inside its edges. The bottom × stops tracing and restores the previous guide. In Resources, choose View, Hide or Board, or tap Place to adjust the plane. Image opacity is separate from pen opacity. Each sketch holds two images. Backups include both.</p>
 <p><strong>Drawing assists</strong><br>Tap Assist on the right. Try stabilization in the scratch area. Tap the percentage shortcut to toggle or drag vertically to adjust. Tap the active Pen again for correction. Draw a line, arc or loop, or hold still before dragging a circle. Pause at a line or arc’s end to adjust it before lifting. Correction also applies to profiles and Bend.</p>
 <p>Choose mirror axes in Assist. Shift+X toggles symmetry. Use the mirror button in Select to reflect existing strokes. Copies are independent after drawing.</p>

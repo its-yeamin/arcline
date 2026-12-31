@@ -331,3 +331,74 @@ export function flashAxes(mask){
  scene.add(directions);render()
  directionTimer=setTimeout(()=>{scene.remove(directions);render()},1200)
 }
+
+// Snapshot a clean scene and camera. Each tile uses the existing antialiased
+// drawing buffer, so the GPU never needs a second full-resolution framebuffer.
+export function imageScene(data){
+ const cam=camera.clone(),aspect=innerWidth/innerHeight
+ const temp=new T.Scene(),refs=referenceLayer(temp,()=>{})
+ // A highlighted selection has temporary colors. Only rebuild in that case.
+ const shared=ink&&!highlight&&!painted
+ const geo=shared?ink.geometry:geometry(visible(data))
+ const mesh=new T.Mesh(geo,inkMaterials)
+ const clean=inkMaterials.slice()
+ for(const i of [2,3]){
+  clean[i]=inkMaterials[i].clone()
+  clean[i].visible=false
+ }
+ temp.add(mesh)
+ const images=(data.images||[]).filter(r=>r.mode==='trace'||r.mode==='view')
+ let loaded=false,disposed=false
+ async function draw(output,{background,color,include},progress){
+  const show=include&&images.length>0
+  if(show!==loaded){
+   refs.sync(show?images:[],-2)
+   loaded=show
+  }
+  if(show)await refs.ready()
+  if(disposed)return
+  mesh.material=background==='transparent'?clean:inkMaterials
+  const {width:w,height:h}=output
+  const ctx=output.getContext('2d')
+  if(!ctx)throw Error('Canvas unavailable. Choose a lower resolution.')
+  // Crop equally on both sides, without changing lens, location or zoom.
+  const fullW=Math.max(w,h*aspect),fullH=fullW/aspect
+  const left=(fullW-w)/2,top=(fullH-h)/2
+  ctx.clearRect(0,0,w,h)
+  if(background==='studio'){
+   ctx.save()
+   ctx.translate(fullW*.48-left,fullH*.38-top)
+   ctx.scale(fullW*.52*Math.SQRT2,fullH*.62*Math.SQRT2)
+   const gradient=ctx.createRadialGradient(0,0,0,0,0,1)
+   gradient.addColorStop(0,'#fbfcfd');gradient.addColorStop(.68,'#edf2f5');gradient.addColorStop(1,'#e0e8ef')
+   ctx.fillStyle=gradient;ctx.fillRect(-2,-2,4,4);ctx.restore()
+  }else if(background==='solid'){
+   ctx.fillStyle=color;ctx.fillRect(0,0,w,h)
+  }
+  const tw=Math.min(canvas.width,1536),th=Math.min(canvas.height,1536)
+  if(!tw||!th)throw Error('Reopen the drawing and try again.')
+  const total=Math.ceil(w/tw)*Math.ceil(h/th)
+  let done=0
+  for(let y=0;y<h;y+=th)for(let x=0;x<w;x+=tw){
+   const a=Math.min(tw,w-x),b=Math.min(th,h-y),scale=gpu.getPixelRatio()
+   if(canvas.width<a||canvas.height<b||gpu.getContext().isContextLost())throw Error('Display changed. Reopen Export image and try again.')
+   cam.setViewOffset(fullW,fullH,left+x,top+y,a,b)
+   const viewport=gpu.getViewport(new T.Vector4())
+   try{
+    gpu.setViewport(0,0,a/scale,b/scale)
+    gpu.render(temp,cam)
+    ctx.drawImage(canvas,0,canvas.height-b,a,b,x,y,a,b)
+   }finally{
+    gpu.setViewport(viewport)
+    gpu.render(scene,camera)
+   }
+   if(progress&&++done<total)await progress(done/total)
+  }
+ }
+ return {draw,aspect,hasInk:geo.index.count>0,planes:images.length,flat:cam.isOrthographicCamera,dispose(){
+  disposed=true
+  refs.sync()
+  if(ink?.geometry!==geo)geo.dispose()
+  clean[2].dispose();clean[3].dispose()
+ }}
+}

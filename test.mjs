@@ -726,6 +726,96 @@ assert.equal((await savedDoc()).images.length,2)
 assert.deepEqual(errors,[])
 console.log('PASS reference import, placement, bounded tracing, independent opacity, floating board, sampling, backups, offline reopen and undo')
 }
+// Decode actual downloads, including alpha and geometry across tile edges.
+{
+async function openImage(){
+ await page.click('#files')
+ await page.locator('#menu').getByText('Export image',{exact:true}).click()
+ await page.waitForSelector('#saveImage:enabled')
+}
+async function pixels(ext='png'){
+ const event=page.waitForEvent('download',{timeout:45000})
+ await page.click('#saveImage')
+ const download=await event
+ assert(download.suggestedFilename().endsWith('.'+ext))
+ const binary=await readFile(await download.path())
+ assert.equal(binary[0],ext==='jpg'?255:137)
+ return page.evaluate(async encoded=>{
+  const img=new Image()
+  img.src='data:image/'+(encoded.startsWith('iVBOR')?'png':'jpeg')+';base64,'+encoded
+  await img.decode()
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
+  const w=canvas.width=img.width,h=canvas.height=img.height
+  ctx.drawImage(img,0,0)
+  const rgba=(u,v)=>[...ctx.getImageData(Math.floor(u*w),Math.floor(v*h),1,1).data]
+  const row=ctx.getImageData(0,Math.floor(h/2),w,1).data
+  let left=w,right=0,gaps=0
+  for(let i=0;i<w;i++){
+   if(row[i*4+3]>100){left=Math.min(left,i);right=i}
+   else if(i>w*.26&&i<w*.74)gaps++
+  }
+  return {w,h,left,right,gaps,corner:rgba(0,0),center:rgba(.5,.5),top:rgba(.5,.3)}
+ },binary.toString('base64'))
+}
+await openImage()
+await page.selectOption('#exportBackground','transparent')
+await page.selectOption('#exportSize','1024')
+await page.check('#exportPlanes')
+assert.equal((await pixels()).center[3],255)
+const oldName=await active()
+await page.click('#add')
+await page.waitForFunction(old=>document.querySelector('#name').textContent!==old,oldName)
+await page.waitForSelector('#surface:text("Plane guide")')
+await drag(300,380,900,380)
+assert.equal((await savedDoc()).strokes.length,1)
+await page.click('#select');await page.click('#pickAll')
+const beforeExport=await savedDoc()
+await openImage()
+assert.equal(await page.isChecked('#exportPlanes'),false)
+await page.selectOption('#exportSize','4096')
+await page.waitForSelector('#saveImage:enabled')
+await page.screenshot({path:'node_modules/export-image.png'})
+const png=await pixels()
+assert.deepEqual([png.w,png.h],[4096,2594])
+assert.deepEqual(png.corner,[0,0,0,0])
+assert.deepEqual(png.top,[0,0,0,0])
+assert.deepEqual(png.center,[32,46,66,255])
+assert(Math.abs(png.left-1024)<4&&Math.abs(png.right-3072)<4&&png.gaps===0)
+assert.deepEqual(await savedDoc(),beforeExport)
+await page.click('#pen')
+await page.click('#projection')
+await openImage()
+assert.equal(await page.textContent('#exportCamera'),'Orthographic')
+await page.selectOption('#exportRatio','1:1')
+await page.selectOption('#exportSize','custom')
+await page.fill('#exportCustom','5000')
+assert(await page.isDisabled('#saveImage'))
+await page.fill('#exportCustom','1440')
+const square=await pixels()
+assert.deepEqual([square.w,square.h],[1440,1440])
+assert(Math.abs(square.left-152)<4&&Math.abs(square.right-1288)<4&&square.gaps===0)
+await openImage()
+await page.selectOption('#exportSize','screen')
+await page.mouse.move(400,380)
+await page.selectOption('#exportFormat','jpeg')
+const jpg=await pixels('jpg')
+assert.deepEqual([jpg.w,jpg.h],[1200,760])
+assert.deepEqual(jpg.corner,[255,255,255,255])
+await page.mouse.move(400,380)
+await page.mouse.down({button:'middle'})
+await page.mouse.move(460,380,{steps:6})
+await page.mouse.up({button:'middle'})
+await openImage()
+await page.selectOption('#exportFormat','png')
+await page.selectOption('#exportBackground','transparent')
+const panned=await pixels()
+assert(Math.abs(panned.left-360)<3&&Math.abs(panned.right-960)<3)
+await openImage()
+await page.keyboard.press('Escape')
+await page.waitForSelector('#imageExport',{state:'hidden'})
+assert.deepEqual(errors,[])
+console.log('PASS offline 4096 PNG, alpha, tile seams, clean selected ink, current view, ortho crop, reference opt-in, JPEG and cancel')
+}
 // Simulate an existing installation without touching a real user profile.
 const legacy=await browser.newPage()
 legacy.setDefaultTimeout(8000)

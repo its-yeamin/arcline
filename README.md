@@ -10,6 +10,14 @@ Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house 
 - Choose **New folder** and move projects into it, or open a folder before creating or importing a project. Folders are one level deep. Deleting a folder keeps all its drawings in All projects.
 - Search by name in the current view, sort by name or last modification, or choose **Recent** for the last twelve projects. Backups cover one sketch each. Folder membership is local.
 
+## Export a still image
+
+1. Orbit, pan and zoom to frame the drawing. Tap the project name at the top left and choose **Export image**. The preview uses the camera and projection from the moment you opened the dialog.
+2. Keep **Current view** for the full frame. Other ratios crop around the center without stretching the image. Choose a long edge up to 4096 pixels, or enter a custom size from 64 to 4096. The dialog shows the final width and height.
+3. Choose **PNG → Transparent** for a cutout with a real alpha channel. The checkerboard is preview-only. Transparent mode omits floor shadows and glow halos. **Studio** uses the editor backdrop. **Solid color** starts at white. JPEG uses an opaque background.
+4. Enable **Include visible 3D images** only if you want reference planes in the result. Floating boards, hidden groups, guides, grid, selection highlights and controls are omitted. Solo visibility applies.
+5. Tap **Download PNG** or **Download JPEG**. Check Downloads on your tablet. The app renders locally in tiles, including offline. If memory is limited, try 2048 px. Use **Export project** separately to keep an editable backup.
+
 ## Image references
 
 Open **Stage → Resources → + Image** or use **Import image** from the bottom guide menu. Choose a local PNG, JPEG or WebP (up to 32 MiB). Each sketch holds two images, including hidden images and the board. The app fits a copy to 2048 pixels on its longest edge and stores it in the sketch. Your original stays unchanged.

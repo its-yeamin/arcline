@@ -1,3 +1,4 @@
+import {exportImage} from './export-image.js'
 import {board} from './board.js'
 import {importImage,fitted,placement} from './reference.js'
 import {aidPanel} from './aid-panel.js'
@@ -165,7 +166,7 @@ document.addEventListener('pointerdown',e=>{
  if(!menu.contains(e.target))menu.hidden=true
 },true)
 $('files').onclick=()=>popup('files',[
- ['Project library',goHome],['＋ New sketch',newDoc],['Export project',exportCurrent],['Import project',()=>$('backup').click()]
+ ['Project library',goHome],['＋ New sketch',newDoc],['Export image',()=>exportImage(doc,current,toast)],['Export project',exportCurrent],['Import project',()=>$('backup').click()]
 ])
 function exportCurrent(){
  try{
@@ -579,7 +580,7 @@ canvas.onwheel=e=>{e.preventDefault();if(!draft&&!controls.busy())S.panZoom(e.cl
 window.addEventListener('blur',cancel)
 window.addEventListener('resize',()=>{menu.hidden=true;cancel()})
 window.onkeydown=e=>{
- if(!doc||$('intro').open||draft||(e.target.tagName==='INPUT'&&e.target!==diameter))return
+ if(!doc||$('intro').open||$('imageExport').open||draft||(e.target.tagName==='INPUT'&&e.target!==diameter))return
  const k=e.key.toLowerCase()
  if(controls.busy()){if(k==='escape')controls.cancel();return}
  if(k==='escape'&&!$('stagePanel').hidden){stage.close();return}
