@@ -41,7 +41,7 @@ await page.click('#guide')
 await drag(500,200,580,545)
 assert.equal((await read()).guide.kind,'Curve')
 await page.screenshot({path:'guide.png'})
-await page.click('#surface');await page.getByText('Sphere',{exact:true}).click()
+await page.click('#surface');await page.locator('#menu').getByText('Sphere',{exact:true}).click();await page.click('#doneGuide')
 await drag(510,330,680,440)
 assert.equal((await read()).strokes.length,2)
 await page.click('#undo');assert.equal((await read()).strokes.length,1)
@@ -264,6 +264,109 @@ await page.screenshot({path:'node_modules/selection.png'})
 assert.deepEqual(errors,[])
 console.log('PASS sweep add/subtract, duplicate, 3D move, snapped rotation, scale, history, cancel, backup and reload')
 
+await page.click('#pen')
+await page.click('#add')
+await page.waitForFunction(()=>document.querySelector('#name').textContent!=='Cloud Racer')
+await page.click('#finger').then(async()=>{
+ if(await page.locator('#finger.on').count())await page.click('#finger')
+})
+async function buildGuide(tool){
+ await page.click('#guide')
+ await page.click('#'+tool)
+}
+async function doneGuide(){
+ await page.click('#doneGuide')
+ await page.waitForSelector('#saved:text("Saved locally")')
+ return (await read()).guide
+}
+async function arc(){
+ await pen('Pressed',325,390,.5)
+ for(let i=1;i<=16;i++)await pen('Moved',325+34*i,390-130*Math.sin(i*Math.PI/16),.5)
+ await pen('Released',869,390,0)
+}
+async function amount(value){
+ await page.locator('#amount').evaluate((slider,v)=>{
+  slider.value=v
+  slider.dispatchEvent(new Event('input',{bubbles:true}))
+ },value)
+}
+await buildGuide('bend')
+assert(await page.isDisabled('#doneGuide'))
+await arc()
+await amount(120)
+const bent=await doneGuide()
+assert.equal(bent.kind,'Bend')
+assert(bent.pos.some((n,i)=>i%3===2&&n>.5))
+await buildGuide('bend')
+await page.click('#bendAxis')
+await arc()
+const twice=await doneGuide()
+assert.notDeepEqual(twice.pos,bent.pos)
+await page.click('#undo')
+assert.deepEqual((await read()).guide,bent)
+await drag(420,265,730,270)
+await drag(730,480,420,480)
+const inkBefore=(await read()).strokes
+assert.equal(inkBefore.length,2)
+assert(inkBefore[0].p.some((n,i)=>i%4===2&&n>.5))
+await buildGuide('loft')
+await page.mouse.click(540,267)
+assert(await page.isDisabled('#doneGuide'))
+await page.mouse.click(540,480)
+assert(await page.isEnabled('#doneGuide'))
+await page.click('#undoRail')
+assert(await page.isDisabled('#doneGuide'))
+await page.mouse.click(540,480)
+await amount(78)
+await page.screenshot({path:'node_modules/loft.png'})
+const lofted=await doneGuide()
+assert.equal(lofted.kind,'Loft')
+assert(lofted.pos.at(-3)>lofted.pos[0])
+assert.deepEqual((await read()).strokes,inkBefore)
+await drag(495,360,660,365)
+assert.equal((await read()).strokes.length,3)
+const loftBackup=await backup()
+await restore(loftBackup,'Imported as')
+assert.deepEqual((await read()).guide,lofted)
+async function shape(name){
+ await buildGuide('shapes')
+ await page.locator('#menu').getByText(name,{exact:true}).click()
+}
+await shape('Cube')
+await pad(-80,0)
+await page.click('#cancelGuide')
+assert.deepEqual((await read()).guide,lofted)
+for(const name of ['Cube','Sphere','Tube','Pyramid']){
+ await shape(name)
+ await amount(8)
+ await setDirection('X')
+ await pad(0,-35)
+ await mode('Scale')
+ await pad(0,-20)
+ if(name==='Pyramid')await page.screenshot({path:'node_modules/primitive.png'})
+ const result=await doneGuide()
+ assert.equal(result.kind,name)
+ assert.equal(result.segments,8)
+ assert(result.matrix[12]>0&&result.matrix[0]>1)
+ const prior=(await read()).strokes.length
+ await drag(560,391,655,400)
+ assert.equal((await read()).strokes.length,prior+1)
+}
+const surfaceAction=label=>page.locator('#menu').getByText(label,{exact:true}).click()
+await page.click('#surface')
+await surfaceAction('Save guide')
+assert.equal((await read()).guide,null)
+await page.click('#surface')
+await surfaceAction('Saved guides (1)')
+await surfaceAction('1 · Pyramid')
+await surfaceAction('Use Pyramid guide')
+const primitiveBackup=await backup()
+await restore(primitiveBackup,'Imported as')
+assert.equal((await read()).guide.kind,'Pyramid')
+assert.deepEqual((await read()).surfaces[0],(await read()).guide)
+assert.deepEqual(errors,[])
+console.log('PASS Bend twice and undo, reversed loft, protected rails, placement, cancellation, four drawable primitives and offline backups')
+
 // Simulate an existing installation without touching a real user profile.
 const legacy=await browser.newPage()
 legacy.setDefaultTimeout(8000)
@@ -286,5 +389,3 @@ assert.deepEqual(await legacy.evaluate(()=>new Promise(resolve=>{
 console.log('PASS migration from original database')
 
 }finally{await browser.close()}
-
-

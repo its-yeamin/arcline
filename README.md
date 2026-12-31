@@ -23,6 +23,16 @@ Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house 
 
 Plain HTTP over Wi-Fi is for live testing. For installation and offline launch serve the contents of dist from a trusted HTTPS static host with correct application/wasm MIME type. All assets use relative paths. Open it online in Chrome, then choose Add to Home screen and Install if offered. After the first online load, close, disconnect and reopen. Alternatively, with Android platform tools and an authorized USB debugging connection run adb reverse tcp:4174 tcp:4174 and visit http://localhost:4174/ on the tablet while npm start is running on the PC. Remove the mapping with adb reverse --remove tcp:4174 when finished.
 
+## Advanced guides
+
+Tap **Guide** in the top toolbar. Continue drawing freehand to create a curved sheet, or choose **Bend**, **Loft** or **Shapes** at the bottom. While previewing, orbit with one finger with Finger draw off. Done commits the preview in one undoable edit. Cancel returns to the previous sheet. Ink already drawn stays fixed in world space.
+
+- **Bend** requires an active surface. Face it, trace an open arc starting from the orange edge and lift. The arc's deviation from a straight line controls the depth across the sheet. Toggle the direction to bend down instead of across. Negative depth reverses the curvature. Orbit to inspect it. Apply and repeat for compound bends.
+- **Loft** connects 2–32 strokes. Tap each with the pen or sweep through them in order. Remove last rail corrects a mistake. Tension controls smoothing. Parallel straight strokes still produce a flat sheet. The original drawing stays editable. The loft is a snapshot, so later rail edits do not change it.
+- **Shapes** offers a cube, pyramid, sphere and open tube at world origin. Use Segments to change subdivisions or sides. For a cone-like form, increase the pyramid's sides. Use the Move, Rotate and Scale pad before committing. If the origin is offscreen, reset the view with the frame button.
+
+Tap the bottom guide name → **Save guide** to store the sheet and free the active slot. Choose **Add guide → Saved guides** to use or remove any of up to 12 saved surfaces per sketch. The active sheet and stored surfaces are included in new exports. Older projects still open. Use the updated app when restoring new guide types.
+
 ## Select and transform strokes
 
 1. Choose **Select** and sweep the pen across strokes to add them. Tap Select again to subtract. Green shows the selection. Close a guide before selecting behind it, or use **All** for the whole drawing. Finger navigation stays active unless Finger draw is on.

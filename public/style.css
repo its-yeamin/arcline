@@ -207,3 +207,34 @@ dialog::backdrop{background:#22354b55}
  #pad{height:73px}
  #modes button svg{display:none}
 }
+/* Guide sessions keep creation separate from committed drawing tools. */
+#guideTools,#guideActions{display:flex;align-items:center;gap:4px}
+#guideTools{border-left:1px solid #dfe5eb;padding-left:4px}
+#doneGuide{background:#08775a;color:white;padding:0 20px}
+.building :is(.rail,.actions,.project,.tools,#guideTools,#surface,#close){display:none!important}
+.building #right{top:12px;flex-direction:row}
+.building #right .view{flex-direction:row}
+.building #right #axis{width:64px;height:64px}
+#builder{left:var(--gap);top:var(--gap);width:225px;padding:17px;flex-direction:column;align-items:stretch;gap:11px}
+#guideTitle{font-size:17px;letter-spacing:-.4px}
+#guideTip{font-size:13px;color:#52637a;line-height:1.45}
+#guideType,#bendAxis,#undoRail{height:42px;border:1px solid #d8e0ec;border-radius:10px;color:var(--ink);background:#f6f9fc;padding:0 10px;font-size:14px;font-weight:600}
+#builder label{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+#measure{color:#067757}
+#amount{width:100%;margin:0;touch-action:none}
+@media(max-width:850px){
+ #editor:has(#guideTools:not([hidden])) :is(.status,.help span){display:none}
+}
+@media(max-width:710px){
+ #editor:has(#guideTools:not([hidden])) .bottom{left:50%;transform:translateX(-50%);flex-wrap:wrap;width:max-content;max-width:96vw;justify-content:center}
+ #editor:has(#guideTools:not([hidden])) .help{display:none}
+ #guideTools{padding:0;border:0}
+ #builder{width:185px;gap:7px;padding:11px}
+ .building #right{flex-direction:column;gap:2px}
+ .building #right .view{flex-direction:column}
+ .building #right #axis{width:52px;height:52px}
+}
+@media(max-height:500px){
+ .building #right{display:none}
+ #builder{max-height:calc(100dvh - 92px);overflow:auto}
+}

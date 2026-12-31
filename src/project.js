@@ -8,7 +8,7 @@ function requireValid(ok){
  if(!ok)throw new Error('Invalid Arcline project. Choose an intact backup.')
 }
 
-function validate({strokes,guide,camera}){
+function validate({strokes,guide,camera,surfaces}){
  requireValid(Array.isArray(strokes))
  let count=0
  const lines=strokes.map(line=>{
@@ -20,18 +20,41 @@ function validate({strokes,guide,camera}){
   requireValid(p.every((x,i)=>i%4===3?positive(x):finite(x)))
   return {color,p}
  })
+ const sheet=validateGuide(guide)
+ requireValid(camera)
+ const {yaw,pitch,d,target,flat}=camera
+ requireValid(finite(yaw)&&finite(pitch)&&Math.abs(pitch)<=Math.PI/2&&positive(d)&&vector(target)&&typeof flat==='boolean')
+ const result={strokes:lines,guide:sheet,camera:{yaw,pitch,d,target,flat}}
+ if(surfaces!==undefined){
+  requireValid(Array.isArray(surfaces)&&surfaces.length<=12&&surfaces.every(Boolean))
+  result.surfaces=surfaces.map(validateGuide)
+ }
+ return result
+}
+
+function validateGuide(guide){
  let sheet=null
- if(guide!==null){
+ if(guide?.kind==='Bend'||guide?.kind==='Loft'){
+  const {kind,pos,uv,ids}=guide
+  requireValid(Array.isArray(pos)&&pos.length>=9&&pos.length<=180000&&pos.length%3===0&&pos.every(finite))
+  requireValid(vector(uv,pos.length/3*2))
+  requireValid(Array.isArray(ids)&&ids.length>=3&&ids.length<=360000&&ids.length%3===0)
+  requireValid(ids.every(i=>Number.isInteger(i)&&i>=0&&i<pos.length/3))
+  sheet={kind,pos,uv,ids}
+ }else if(guide?.matrix!==undefined){
+  const {kind,size,segments,matrix}=guide
+  requireValid(['Cube','Pyramid','Tube','Sphere'].includes(kind)&&positive(size))
+  requireValid(Number.isInteger(segments)&&segments>=1&&segments<=64)
+  requireValid(vector(matrix,16)&&matrix[3]===0&&matrix[7]===0&&matrix[11]===0&&matrix[15]===1)
+  sheet={kind,size,segments,matrix}
+ }else if(guide!==null){
   requireValid(guide&&['Curve','Plane','Sphere'].includes(guide.kind))
   const {kind,center,q,w,h,points}=guide
   requireValid(vector(center)&&vector(q,4)&&Math.abs(Math.hypot(...q)-1)<.001&&positive(w)&&positive(h))
   if(kind==='Curve')requireValid(Array.isArray(points)&&points.length>=2&&points.length<=100000&&points.every(v=>vector(v)))
   sheet={kind,center,q,w,h,points:kind==='Curve'?points:undefined}
  }
- requireValid(camera)
- const {yaw,pitch,d,target,flat}=camera
- requireValid(finite(yaw)&&finite(pitch)&&Math.abs(pitch)<=Math.PI/2&&positive(d)&&vector(target)&&typeof flat==='boolean')
- return {strokes:lines,guide:sheet,camera:{yaw,pitch,d,target,flat}}
+ return sheet
 }
 
 export function downloadProject(name,doc){

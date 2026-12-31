@@ -6,10 +6,10 @@ const axes={X:new Vector3(1,0,0),Y:new Vector3(0,1,0),Z:new Vector3(0,0,1)}
 const choices={Move:['View','X','Y','Z'],Rotate:['View','X','Y','Z','Free'],Scale:['All','X','Y','Z']}
 const identity=new Matrix4()
 
-function frame(lines){
+function frame(lines,center){
  const box=new Box3(),v=new Vector3()
  for(const {p} of lines)for(let i=0;i<p.length;i+=4)box.expandByPoint(v.fromArray(p,i))
- const pivot=box.getCenter(new Vector3())
+ const pivot=center||box.getCenter(new Vector3())
  const camera=activeCamera()
  const depth=-v.copy(pivot).applyMatrix4(camera.matrixWorldInverse).z
  const unit=worldPixel()*(view.flat?1:Math.max(.01,depth)/view.d)
@@ -59,7 +59,7 @@ function apply(lines,matrix,radius){
  }))
 }
 
-export function controller({begin,finish}){
+export function controller({begin,finish,placement}){
  let mode='Move',dir='View',snap=false,drag=null
  const panel=$('transform'),pad=$('pad'),out=$('readout'),stick=$('stick')
  function idle(){
@@ -89,10 +89,11 @@ export function controller({begin,finish}){
  $('snapEdit').onclick=()=>{snap=!snap;controls()}
  pad.onpointerdown=e=>{
   if(drag||e.button!==0)return
-  const lines=begin()
-  if(!lines?.size)return
+  const target=placement()
+  const lines=target?[]:begin()
+  if(!target&&!lines?.size)return
   pad.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,lines,frame:frame(lines)}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,lines,target,frame:frame(lines,target?.center)}
   pad.classList.add('held')
  }
  function update(e){
@@ -106,26 +107,32 @@ export function controller({begin,finish}){
   out.textContent=result.label
   const k=Math.min(1,24/(Math.hypot(x,y)||1))
   stick.style.transform='translate('+x*k+'px,'+y*k+'px)'
-  transformPreview(result.matrix)
+  if(drag.target)drag.target.preview(result.matrix)
+  else transformPreview(result.matrix)
   drag.result=result
  }
  function cancel(){
   if(!drag)return
-  drag=null;transformPreview(identity);pad.classList.remove('held');idle()
+  if(drag.target)drag.target.preview(identity)
+  else transformPreview(identity)
+  drag=null;pad.classList.remove('held');idle()
  }
  pad.onpointermove=update
  pad.onpointerup=e=>{
   if(e.pointerId!==drag?.id)return
   update(e)
-  const {lines,result,track}=drag
+  const {lines,result,track,target}=drag
   cancel()
-  if(track&&!result.matrix.equals(identity))finish(apply(lines,result.matrix,result.radius))
+  if(track&&!result.matrix.equals(identity)){
+   if(target)target.commit(result.matrix)
+   else finish(apply(lines,result.matrix,result.radius))
+  }
  }
  pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===drag?.id)cancel()}
  pad.oncontextmenu=e=>e.preventDefault()
  controls()
- return {busy:()=>!!drag,cancel,show(n){
+ return {busy:()=>!!drag,cancel,reset(){mode='Move';dir='View';snap=false;controls()},show(n){
   panel.hidden=!n
-  $('count').textContent=n+' selected'
+  $('count').textContent=typeof n==='string'?n:n+' selected'
  }}
 }

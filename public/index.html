@@ -33,11 +33,20 @@
 <div id="right"><canvas width="180" height="180" id="axis" title="Snap to nearest view"></canvas>
 <div class="bar view"><button id="home" data-i="frame" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
 <div class="bar bottom"><button id="finger" data-i="finger" title="Finger drawing">Finger draw</button><em></em><button id="surface" data-i="plane">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button>
+<div id="guideTools" hidden><button id="bend">Bend</button><button id="loft">Loft</button><button id="shapes" data-i="cube">Shapes</button></div>
+<div id="guideActions" hidden><button id="cancelGuide">Cancel</button><button id="doneGuide">Done</button></div>
 <div id="selection" hidden>
  <button id="pickAll">All</button><button id="clearPick">Clear</button><em></em>
  <button id="duplicate" data-i="copy" title="Duplicate"><span>Duplicate</span></button>
  <button id="removePick" data-i="trash" title="Delete selected strokes"></button>
 </div></div>
+<div class="bar" id="builder" hidden>
+ <b id="guideTitle"></b><span id="guideTip" aria-live="polite"></span>
+ <select id="guideType" aria-label="Primitive shape"><option>Cube</option><option>Pyramid</option><option>Sphere</option><option>Tube</option></select>
+ <button id="bendAxis">Across</button><button id="undoRail">Remove last rail</button>
+ <label for="amount"><span id="param"></span><output id="measure"></output></label>
+ <input id="amount" type="range" min="0" max="100">
+</div>
 <div class="bar" id="transform" hidden>
  <div class="transformHead"><b id="count" aria-live="polite"></b><button id="snapEdit" title="Constrain movement and snap rotation to 15 degrees">Snap</button></div>
  <div id="modes">
@@ -54,6 +63,9 @@
 <section id="menu" hidden></section><div id="toast" role="status">Opening library…</div>
 <input hidden type="file" id="backup" aria-label="Choose an Arcline project">
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
+<p><strong>Advanced guides</strong><br>Tap Guide and choose a tool at the bottom. Bend an existing sheet by tracing an arc from the orange edge. Change direction or strength, then tap Done. Repeat for another bend. Loft connects two or more ink strokes picked in order. Adjust tension before applying.</p>
+<p>Shapes start at the world origin. Pick a cube, pyramid, sphere or open tube, adjust segments and use the transform pad to position it. Orbit with a finger to inspect the preview. Done replaces the current guide. Cancel keeps it. Existing ink stays in place.</p>
+<p>Tap the guide name at the bottom and choose Save guide to store it in this sketch. Use Add guide → Saved guides to bring it back.</p>
 <p><strong>Select and transform</strong><br>Sweep the pen across strokes. Tap Select again to subtract. A guide shields ink behind it, so close the guide first to reach hidden strokes. All selects the whole sketch. Duplicate places selected copies over the originals.</p>
 <p>Choose Move, Rotate or Scale and drag the lower-right pad. View follows the screen. X, Y and Z use world axes. Drag right or up to increase. Free rotates like a trackball. Snap locks view movement to one direction and rotation to 15° steps. Switch to Pen to finish.</p>
 <p><strong>Project library</strong><br>Tap a sketch to open it. Use its ••• menu to rename, duplicate, move, export or delete it. The house at the top left returns here.</p>

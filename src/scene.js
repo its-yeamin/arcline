@@ -1,3 +1,4 @@
+import {geometryFor} from './surfaces.js'
 import * as T from 'three'
 const V=T.Vector3, scene=new T.Scene(),ray=new T.Raycaster(),Y=new V(0,1,0)
 const canvas=document.querySelector('#stage'),axis=document.querySelector('#axis')
@@ -177,7 +178,7 @@ export function panZoom(x,y,nx,ny,factor){
 export function hit(x,y){return sheet?cast(x,y).intersectObject(sheet,false)[0]?.point:onPlane(x,y)}
 export function worldPixel(){return 2*view.d*Math.tan(Math.PI/10)/innerHeight}
 // The camera stays fixed during a selection sweep. Project once per gesture.
-export function picker(strokes){
+export function picker(strokes,ignoreGuide=false){
  const pt=new V(),scale=worldPixel()
  const lines=strokes.map(stroke=>{
   const {p}=stroke,screen=new Float64Array(p.length)
@@ -203,7 +204,7 @@ export function picker(strokes){
     const u=ax+dx*t,v=ay+dy*t,z=T.MathUtils.lerp(p[i-2],p[i+2],t)
     const d=Math.hypot(u-x,v-y)-T.MathUtils.lerp(p[i-1],p[i+3],t)
     if(z<camera.near||z>camera.far||d>0||d>score+.1||(Math.abs(d-score)<.1&&z>depth))continue
-    if(sheet){
+    if(sheet&&!ignoreGuide){
      const point=hit(u,v)
      if(point&&-point.applyMatrix4(camera.matrixWorldInverse).z+scale*2<z)continue
     }
@@ -233,33 +234,34 @@ export function eraseAt(strokes,x,y){
 export function makeGuide(kind,points){
  return {kind,center:view.target.toArray(),q:camera.quaternion.toArray(),w:worldPixel()*innerWidth*.76,h:worldPixel()*innerHeight*.72,points}
 }
-export function showGuide(g){
+export function sheetPivot(){
+ sheet.geometry.computeBoundingBox()
+ return sheet.geometry.boundingBox.getCenter(new V())
+}
+export function moveSheet(matrix){
+ sheet.matrixAutoUpdate=false
+ sheet.matrix.copy(matrix)
+ sheet.matrixWorldNeedsUpdate=true
+ render()
+}
+export function showGuide(g,weights=null){
  if(sheet){scene.remove(sheet);sheet.traverse(o=>{o.geometry.dispose();o.material.dispose()});sheet=null}
  render();if(!g)return
- const {kind,w,h,points}=g
- let geom
- if(kind==='Curve'){
-  const pos=[],uv=[],ids=[],offset=new V(0,0,h*.4).applyQuaternion(new T.Quaternion().fromArray(g.q))
-  let length=0
-  points.forEach((v,i)=>{
-   const p=new V(...v)
-   if(i)length+=p.distanceTo(new V(...points[i-1]))
-   pos.push(...p.clone().sub(offset).toArray(),...p.add(offset).toArray());uv.push(length/h,0,length/h,1)
-   const j=i*2;if(i)ids.push(j-2,j-1,j,j,j-1,j+1)
-  })
-  geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geom.setIndex(ids)
- }else geom=kind==='Sphere'?new T.SphereGeometry(Math.min(w,h)*.42,64,40):new T.PlaneGeometry(w,h)
+ const geom=geometryFor(g)
+ const start=weights||Array.from({length:geom.attributes.position.count},()=>1)
+ geom.setAttribute('progress',new T.Float32BufferAttribute(start,1))
+ const cols=g.matrix?g.segments:g.kind==='Sphere'?24:g.kind==='Plane'?Math.max(4,Math.round(12*g.w/g.h)):12
+ const rows=g.kind==='Cube'?g.segments:12
  const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,
- uniforms:{scale:{value:new T.Vector2(kind==='Curve'?12:kind==='Sphere'?24:Math.max(4,Math.round(12*w/h)),12)}},
- vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec2 v;uniform vec2 scale;
+ uniforms:{scale:{value:new T.Vector2(cols,rows)}},
+ vertexShader:'attribute float progress;varying float start;varying vec2 v;void main(){start=progress;v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying float start;varying vec2 v;uniform vec2 scale;
  void main(){vec2 t=v*scale; vec2 grid=abs(fract(t-.5)-.5)/max(fwidth(t),vec2(.0001));
  float l=1.-smoothstep(.0,1.,min(grid.x,grid.y));
  vec2 e=min(v,1.-v)/max(fwidth(v),vec2(.00001));
  float edge=1.-smoothstep(.4,1.8,min(e.x,e.y));
- gl_FragColor=vec4(.15,.61,.8,.085+.19*l+.45*edge);}`})
+ gl_FragColor=start<max(.012,2.*fwidth(start))?vec4(1.,.38,.05,.97):vec4(.15,.61,.8,.085+.19*l+.45*edge);}`})
  sheet=new T.Mesh(geom,mat)
- if(kind!=='Curve'){sheet.position.fromArray(g.center);sheet.quaternion.fromArray(g.q)}
  sheet.updateMatrixWorld();scene.add(sheet)
 }
 
