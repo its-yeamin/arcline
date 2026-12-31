@@ -14,6 +14,24 @@ try{gpu=new T.WebGLRenderer({canvas,alpha:true,antialias:true})}
 catch(error){document.querySelector('#toast').textContent='WebGL 2 is unavailable. Try Chrome with hardware acceleration enabled.';throw error}
 const {instance:{exports:wasm}}=await WebAssembly.instantiate(await (await fetch('./tubes.wasm')).arrayBuffer(),{env:{abort(){throw Error('Geometry error')}}})
 const base=65536,sides=8
+// Both the renderer and mesh exports use the same pressure and profile kernel.
+export function tubePositions(dest,offset,p,profile,normal,sides){
+ const n=p.length/4,out=base+p.length*4,mem=wasm.memory,extra=out+n*sides*12-mem.buffer.byteLength
+ if(extra>0)mem.grow(Math.ceil(extra/65536))
+ new Float32Array(mem.buffer,base,p.length).set(p)
+ wasm.tube(base,out,n,sides,profile,...normal)
+ dest.set(new Float32Array(mem.buffer,out,n*sides*3),offset)
+}
+export function tubeIndices(idx,k,v,n,sides){
+ for(let i=0;i<n;i++)for(let j=0;j<sides;j++,v++){
+  if(i<n-1){
+   const b=j===sides-1?v-j:v+1
+   idx[k++]=v;idx[k++]=b;idx[k++]=v+sides;idx[k++]=b;idx[k++]=b+sides;idx[k++]=v+sides
+  }
+  if((i===0||i===n-1)&&j>0&&j<sides-1){idx[k++]=v-j;idx[k++]=i?v:v+1;idx[k++]=i?v+1:v}
+ }
+ return k
+}
 function geometry(strokes){
  let count=0
  for(let s of strokes)count+=s.p.length/4
@@ -24,11 +42,9 @@ function geometry(strokes){
  for(const {p,color,brush=defaults,normal=[0,0,1],flow} of strokes){
   const first=k,profile=profiles.indexOf(brush.profile),mode=materials.indexOf(brush.material)
   const pattern=patterns.indexOf(brush.pattern)
-  const n=p.length/4,out=base+p.length*4,mem=wasm.memory,extra=out+n*sides*12-mem.buffer.byteLength
-  if(extra>0)mem.grow(Math.ceil(extra/65536))
-  new Float32Array(mem.buffer,base,p.length).set(p)
-  wasm.tube(base,out,n,sides,profile,...normal)
-  pos.set(new Float32Array(mem.buffer,out,n*sides*3),v*3)
+  const n=p.length/4
+  tubePositions(pos,v*3,p,profile,normal,sides)
+  k=tubeIndices(idx,k,v,n,sides)
   const c=new T.Color(color)
   for(let i=0;i<n;i++)for(let j=0;j<sides;j++){
    c.toArray(rgb,v*3)
@@ -38,11 +54,6 @@ function geometry(strokes){
    surface[4*v+1]=mode;surface[4*v+2]=pattern;surface[4*v+3]=brush.intensity*.01
    detail[4*v]=Math.round(brush.angle*255/180);detail[4*v+1]=Math.round(brush.contrast*2.55)
    detail[4*v+2]=profile===5?255:0;detail[4*v+3]=Math.round(brush.glow*2.55)
-   if(i<n-1){
-    const b=j===sides-1?v-j:v+1
-    idx[k++]=v;idx[k++]=b;idx[k++]=v+sides;idx[k++]=b;idx[k++]=b+sides;idx[k++]=v+sides
-   }
-   if((i===0||i===n-1)&&j>0&&j<sides-1){idx[k++]=v-j;idx[k++]=i?v:v+1;idx[k++]=i?v+1:v}
    v++
   }
   const range=idx.subarray(first,k)

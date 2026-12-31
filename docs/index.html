@@ -125,6 +125,26 @@
 <section id="menu" hidden></section><div id="toast" role="status">Opening library…</div>
 <input hidden type="file" id="photoFile" accept="image/png,image/jpeg,image/webp" aria-label="Choose a reference image">
 <input hidden type="file" id="backup" aria-label="Choose an Arcline project">
+<dialog id="modelExport" aria-labelledby="modelTitle">
+ <header><h2 id="modelTitle">Export 3D model</h2><button id="closeModel" title="Close model export" data-i="x"></button></header>
+ <div id="modelSummary"><b id="modelGroups"></b><span id="modelCount"></span></div>
+ <fieldset id="modelSettings">
+  <label>Format<select id="modelFormat">
+   <option value="glb">GLB · Binary glTF</option>
+   <option value="zip">OBJ + MTL · ZIP</option>
+   <option value="obj">OBJ · Vertex colors</option>
+  </select></label>
+  <small id="modelHint"></small>
+  <label>Stroke detail<select id="modelDetail">
+   <option value="6">Light · 6 sides</option>
+   <option value="8" selected>Original · 8 sides</option>
+   <option value="16">Smooth · 16 sides</option>
+  </select></label>
+  <label id="cutterRow"><input type="checkbox" id="modelCutters"> Include Cutout strokes as solid meshes</label>
+ </fieldset>
+ <p>Exports visible groups in 3D, including strokes outside the camera view. Guides, reference images, patterns, shadows and glow halos are omitted.</p>
+ <footer><span id="modelStatus" role="status"></span><button id="saveModel">Download GLB</button></footer>
+</dialog>
 <dialog id="imageExport" aria-labelledby="exportTitle">
  <header><h2 id="exportTitle">Export image</h2><button id="closeExport" title="Close export" data-i="x"></button></header>
  <div class="exportBody">
@@ -146,6 +166,7 @@
  <footer><span id="exportStatus" role="status"></span><button id="saveImage">Download PNG</button></footer>
 </dialog>
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
+<p><strong>Export 3D model</strong><br>Tap the project name → Export 3D model. Choose GLB for vertex colors, transparency and materials. For OBJ with materials, unzip the ZIP and keep model.obj beside model.mtl. Only visible Stage groups export. Use Solo to export a single group. Cutout strokes can be exported as solid meshes for manual subtraction.</p>
 <p><strong>Export image</strong><br>Frame your drawing, tap the project name and choose Export image. Current view keeps your framing. Other ratios crop around the center. For a transparent background choose PNG. Enable visible 3D images only if you want to include reference planes. Use Export project for an editable backup.</p>
 <p><strong>Image references</strong><br>Open Stage → Resources → + Image. Choose a photo and use the pad to position it. Done activates tracing inside its edges. The bottom × stops tracing and restores the previous guide. In Resources, choose View, Hide or Board, or tap Place to adjust the plane. Image opacity is separate from pen opacity. Each sketch holds two images. Backups include both.</p>
 <p><strong>Drawing assists</strong><br>Tap Assist on the right. Try stabilization in the scratch area. Tap the percentage shortcut to toggle or drag vertically to adjust. Tap the active Pen again for correction. Draw a line, arc or loop, or hold still before dragging a circle. Pause at a line or arc’s end to adjust it before lifting. Correction also applies to profiles and Bend.</p>

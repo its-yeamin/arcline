@@ -5,7 +5,7 @@ const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function dimensions(ratio,long){
  return ratio>=1?[long,Math.max(1,Math.round(long/ratio))]:[Math.max(1,Math.round(long*ratio)),long]
 }
-function download(blob,name,ext){
+export function download(blob,name,ext){
  const link=document.createElement('a')
  link.href=URL.createObjectURL(blob)
  link.download=(name.replace(/[^\p{L}\p{N} _()-]/gu,'-').trim()||'Arcline')+'.'+ext

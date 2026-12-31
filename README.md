@@ -10,6 +10,20 @@ Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house 
 - Choose **New folder** and move projects into it, or open a folder before creating or importing a project. Folders are one level deep. Deleting a folder keeps all its drawings in All projects.
 - Search by name in the current view, sort by name or last modification, or choose **Recent** for the last twelve projects. Backups cover one sketch each. Folder membership is local.
 
+## Export a 3D model
+
+Open a sketch and tap its name → **Export 3D model**. Check the visible group, stroke and triangle totals. Stage visibility controls what exports. Use **Solo** for one group. Selection and camera cropping have no effect. Stroke geometry uses the world coordinates from the drawing with Y up. Export runs offline on the device.
+
+| Format | Best use | Color and material handling |
+| --- | --- | --- |
+| **GLB** | Single-file transfer to a 3D viewer or editor | glTF 2.0 with a node per group, indexed triangles, normals, linear RGBA vertex colors, brush opacity and per-sample pressure alpha. Shadeless uses unlit materials, Shaded uses rough nonmetallic materials and Glow uses emission. |
+| **OBJ + MTL** | Editors that support Wavefront materials | Extract the ZIP first. Keep model.obj and model.mtl together and open model.obj. The material library supplies diffuse color, opacity, shading and emission. Pressure opacity is averaged per stroke. MTL support varies by viewer. |
+| **OBJ · Vertex colors** | Applications supporting RGB on OBJ vertex lines | Standalone .obj with RGB values and normals. Material and transparency data require the ZIP or GLB option. |
+
+**Stroke detail** sets the number of sides around each brush profile. Original uses the editor’s 8 sides. Light uses 6 to reduce output size. Smooth uses 16 for closer views. The export keeps pressure width, taper and profile shape and caps the ends. Higher detail increases memory use, especially for large sketches.
+
+Only visible ink is included. Hidden groups, zero-opacity strokes, guides, reference images, floor shadows, grain, patterns and glow halos are excluded. Cutout is a screen masking effect. The default omits the masks and leaves the underlying mesh intact. Enable **Include Cutout strokes** to export their solid geometry for manual subtraction in a 3D editor. Lighting and transparency can differ by viewer. Use **Export project** to retain editable strokes and **Export image** for the rendered appearance.
+
 ## Export a still image
 
 1. Orbit, pan and zoom to frame the drawing. Tap the project name at the top left and choose **Export image**. The preview uses the camera and projection from the moment you opened the dialog.

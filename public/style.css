@@ -403,3 +403,18 @@ dialog::backdrop{background:#22354b55}
 #saveImage{padding:0 18px;background:var(--accent);color:white;height:46px}
 #exportStatus.error{color:#b52918}
 @media(max-width:660px){#imageExport{width:420px;padding:12px 16px}.exportBody{grid-template-columns:1fr;gap:12px}#previewMat{height:180px}#exportPreview{max-height:160px}#imageExport footer{position:sticky;bottom:-12px;background:white;padding:10px 0}}
+
+/* Mesh export */
+#modelExport{width:446px;max-width:94vw;max-height:92dvh;overflow:auto;padding:17px 21px}
+#modelExport :is(header,footer,label){display:flex;align-items:center;justify-content:space-between;gap:12px}
+#modelTitle{font-size:20px;letter-spacing:-.6px;margin:0}
+#modelSummary{display:flex;flex-direction:column;background:#edf3f7;border-radius:12px;padding:12px 15px;margin:12px 0 16px}
+#modelSettings{display:flex;flex-direction:column;border:none;padding:0;gap:12px;margin:0;min-width:0}
+#modelSettings label{font-weight:600}
+#modelSettings select{font:inherit;color:inherit;width:60%;min-width:0;padding:7px;height:44px;border:1px solid #cbd6df;border-radius:10px;background:white}
+#modelExport :is(small,p,span){font-size:13px;color:#516379}
+#modelSettings #cutterRow{font-size:13px;justify-content:start;min-height:42px}
+#modelCutters{width:20px;height:20px;accent-color:var(--accent)}
+#modelExport footer{border-top:1px solid #e3eaf0;padding-top:14px}
+#saveModel{background:var(--accent);color:white;height:46px;padding:0 16px}
+#modelExport #modelStatus.error{color:#b52918}
