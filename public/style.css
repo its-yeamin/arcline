@@ -343,3 +343,17 @@ dialog::backdrop{background:#22354b55}
 .building :is(#aids,#smoothQuick),.selecting #smoothQuick{display:none}
 @media(max-height:600px),(max-width:560px){#assistPanel{right:7px;max-height:95dvh;width:min(300px,95vw)}}
 @media(max-height:650px){#right .view button{height:36px}}
+
+/* Erasing tools */
+#eraseCursor{position:fixed;z-index:2;pointer-events:none;border-radius:50%;border:1.5px solid #243b55;background:#ffffff30;box-shadow:0 0 0 1px #fff,inset 0 0 0 1px #fff;transform:translate(-50%,-50%)}
+#eraseCursor.whole{border-color:#d33917;background:#ff704321}
+#eraseCursor:after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:currentColor;width:3px;height:3px;border-radius:50%}
+.erasing .rail{display:none}
+#eraseTools{left:var(--gap);top:calc(var(--gap) + 70px);width:226px;padding:12px;flex-direction:column;align-items:stretch;gap:8px}
+#eraseModes,#eraseTools label{display:flex;align-items:center;justify-content:space-between}
+#eraseModes button{flex:1;padding:0 6px;gap:5px;font-size:13px}
+#eraseTools label{font-weight:600;margin:2px 6px 0}
+#eraseSize{width:100%;margin:0;touch-action:none}
+#eraseTip{color:#516379;padding:0 6px;font-size:12px}
+@media(max-width:710px){#eraseTools{top:132px}}
+@media(max-height:500px){#eraseTip{display:none}}

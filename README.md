@@ -10,6 +10,15 @@ Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house 
 - Choose **New folder** and move projects into it, or open a folder before creating or importing a project. Folders are one level deep. Deleting a folder keeps all its drawings in All projects.
 - Search by name in the current view, sort by name or last modification, or choose **Recent** for the last twelve projects. Backups cover one sketch each. Folder membership is local.
 
+## Erase and Vacuum
+
+Tap **Erase** or press **E** to enter Partial mode. Repeat to switch between Partial and Vacuum, or use the two buttons in the eraser panel. The Size slider adjusts the ring diameter from 2 to 160 screen pixels. It remembers your setting on this device independently of brush width.
+
+- **Partial** cuts the stroke centerline wherever the ring passes. A cut through the middle leaves two independently selectable strokes. Grazing a thick brush edge alone leaves it intact. Zoom in for finer cuts.
+- **Vacuum** removes each whole stroke you touch, including its length beyond the ring. Sweep through several strokes, then use Undo once to restore the entire pass.
+- A drawing guide shields strokes behind its surface. Close the guide with **×** to reach deeper ink. Hidden groups are protected. Other ink alone does not shield deeper strokes, so orbit or isolate a group before editing overlapping strokes.
+- Use the pen, mouse or Finger draw. With Finger draw off, your fingers navigate while the pen erases. A cancelled gesture leaves the drawing intact.
+
 ## Drawing assists
 
 Open **Assist** under the view compass. The button displays the active axes when mirroring.
@@ -35,7 +44,7 @@ Open the stack icon near Undo and Redo. Older sketches open in Group 1. Groups o
 1. Open Cloud Racer and drag one finger to orbit, then use two fingers to zoom and pan. The sample is editable. New sketch starts on a view-facing sheet. Use the top-left house to reopen the library.
 2. With Finger draw off, vary S Pen pressure on the sheet. Adjust width from the left numeric button. The nib toggles pressure. A mouse draws at fixed force. A finger rotates without drawing.
 3. Choose Guide. Draw a long S from near the top to near the bottom. Lift. Orbit to see the translucent curved ribbon. Draw several marks across the new sheet. Close it with ×. Rotate to verify the marks remain in space. Without a guide, ink lands on the camera-facing plane through the orbit target.
-4. Use the bottom surface menu for a sphere or new plane. Each replaces the current sheet. Undo restores the previous one. Erase removes whole strokes by projected distance and can hit through surfaces. Try Undo and Redo.
+4. Use the bottom surface menu for a sphere or new plane. Each replaces the current sheet. Undo restores the previous one. Use Partial for cuts or Vacuum for whole strokes. Try Undo and Redo.
 5. Turn Finger draw on to use your finger as a pen. Two fingers still pan and zoom. Turn it off to orbit. Tap the axes to snap to a cardinal orthographic view or the frame button on the right to reset.
 6. Confirm Saved locally, reload the same URL and verify the drawing. Try real palm contact before and during pen strokes. Record model, browser version, pressure changes, unwanted marks, and whether Android interrupts multiple touches. There is no hardware-specific S Pen SDK integration.
 
@@ -84,4 +93,4 @@ Sketches stay in IndexedDB for the specific origin and browser profile. A new ho
 
 Use Node 24. npm ci installs dependencies. npm run pages builds and stages the static site in docs/ for Pages. Commit the regenerated docs/ when publishing changes. npm run build compiles src/tubes.ts with AssemblyScript to WebAssembly and bundles the ES modules and Three.js locally. npm start serves dist at http://127.0.0.1:4174/. Run npm test in a second terminal with Google Chrome installed. Tests use an isolated Playwright session, including simulated pen and touch, and write screenshot files. Close old tabs when testing a new service worker.
 
-src/app.js handles input, guides, UI and IndexedDB. src/scene.js handles projection, raycasts, mesh batching and WebGL2 rendering on demand. The WebAssembly kernel parallel-transports tube frames and emits position rings. Indexing, picking and browser event handling remain JavaScript. Meshes are rebuilt at commit and erasing scans strokes. Large projects have not been profiled. The current build is a prototype, with independent artwork and no vendor assets. No license has been chosen for the original code yet.
+src/app.js handles input, guides, UI and IndexedDB. src/scene.js handles projection, raycasts, mesh batching and WebGL2 rendering on demand. The WebAssembly kernel parallel-transports tube frames and emits position rings. Indexing, picking and browser event handling remain JavaScript. Erasing projects visible strokes once per sweep and rebuilds changed previews at frame intervals. Large projects have not been profiled. The current build is a prototype, with independent artwork and no vendor assets. No license has been chosen for the original code yet.

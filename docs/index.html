@@ -28,6 +28,13 @@
 <div class="bar project"><button id="backHome" data-i="home" title="Project library"></button><button id="files"><span id="name">Cloud Racer</span><i data-i="down"></i></button></div>
 <div class="bar tools"><button id="pen" data-i="pen">Pen</button><button id="guide" data-i="guide">Guide</button><button id="erase" data-i="erase">Erase</button><button id="select" data-i="select"><span id="polarity">Select</span></button></div>
 <div class="bar actions"><button id="undo" data-i="undo" title="Undo"></button><button id="redo" data-i="redo" title="Redo"></button><em></em><button id="openStage" data-i="layers" title="Stage"><span>Stage</span></button><button id="add" data-i="plus">New sketch</button></div>
+<div id="eraseCursor" hidden></div>
+<div class="bar" id="eraseTools" hidden aria-label="Erasing tools">
+ <div id="eraseModes"><button id="partial" data-i="erase">Partial</button><button id="vacuum" data-i="vacuum">Vacuum</button></div>
+ <label for="eraseSize">Size <output id="eraseValue"></output></label>
+ <input type="range" min="2" max="160" value="28" id="eraseSize" aria-label="Eraser diameter">
+ <small id="eraseTip"></small>
+</div>
 <div class="bar rail"><button id="brushes" data-i="brush" title="Brush studio"></button><button id="color" title="Custom color"><input id="picker" type="color" value="#202e42"><b></b></button>
 <div id="colors"></div><em></em><button id="size" title="Brush width"><i id="dot"></i><small id="value"></small></button>
 <button id="alpha" title="Opacity">100%</button><button data-i="force" id="pressure" title="Pressure sensitivity"></button>
@@ -118,7 +125,7 @@
 <p><strong>Start a sketch</strong><br>New sketch opens a flat sheet facing you. Draw with your S Pen or mouse. Turn on Finger draw to ink with one finger.</p>
 <p><strong>Move around</strong><br>Drag one finger to orbit. Slide two to pan or pinch to zoom. Double-tap to snap. With Finger draw on, use two fingers for pan and zoom. Right-drag or Shift-drag orbits, middle-drag pans and the wheel zooms.</p>
 <p><strong>Make a curved guide</strong><br>Choose Guide and trace a profile. The camera turns to reveal the sheet. Use Pen to draw on either side. Close it with × to leave the marks in space. Add another surface from the bottom bar.</p>
-<p><strong>Edit</strong><br>Erase removes whole strokes. Tap the width number to adjust it. Toggle the nib for pressure. P / G / E switch tools. Ctrl+Z undoes and Ctrl+Shift+Z redoes.</p>
+<p><strong>Edit</strong><br>Tap Erase to cut through stroke centers. Tap it again or press E to switch to Vacuum and remove whole strokes. Drag Size to change the ring diameter. A guide shields ink behind it. Close it to reach those strokes. Undo restores one sweep. Tap the width number to adjust it. Toggle the nib for pressure. P / G / E switch tools. Ctrl+Z undoes and Ctrl+Shift+Z redoes.</p>
 <p><strong>Project backups</strong><br>Tap the project name → Export project. Keep the .arcline.json file somewhere safe. Import project opens an editable copy with the strokes, guide and view. Undo history stays in the current session.</p>
 <p id="offline"></p></dialog>
 <script type="module" src="./app.js"></script></body></html>

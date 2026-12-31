@@ -1,3 +1,4 @@
+import {eraser} from './eraser.js'
 import {visible} from './groups.js'
 import {geometryFor} from './surfaces.js'
 import {profiles,materials,patterns,defaults} from './brush.js'
@@ -223,14 +224,14 @@ export function panZoom(x,y,nx,ny,factor){
 export function hit(x,y){return sheet?cast(x,y).intersectObject(sheet,false)[0]?.point:onPlane(x,y)}
 export function worldPixel(){return 2*view.d*Math.tan(Math.PI/10)/innerHeight}
 // The camera stays fixed during a selection sweep. Project once per gesture.
-export function picker(strokes,ignoreGuide=false){
+function projected(strokes,padding){
  const pt=new V(),scale=worldPixel()
- const lines=strokes.map(stroke=>{
+ return strokes.map(stroke=>{
   const {p}=stroke,screen=new Float64Array(p.length)
   let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
   for(let i=0;i<p.length;i+=4){
    pt.fromArray(p,i).applyMatrix4(camera.matrixWorldInverse)
-   const z=-pt.z,r=8+p[i+3]/scale*(view.flat?1:view.d/Math.max(.01,z))
+   const z=-pt.z,r=padding+p[i+3]/scale*(view.flat?1:view.d/Math.max(.01,z))
    pt.applyMatrix4(camera.projectionMatrix)
    const x=(pt.x+1)*innerWidth/2,y=(1-pt.y)*innerHeight/2
    screen[i]=x;screen[i+1]=y;screen[i+2]=z;screen[i+3]=r
@@ -239,6 +240,9 @@ export function picker(strokes,ignoreGuide=false){
   }
   return {stroke,screen,left,right,top,bottom}
  })
+}
+export function picker(strokes,ignoreGuide=false){
+ const lines=projected(strokes,8),scale=worldPixel()
  return (x,y)=>{
   let best,score=Infinity,depth=Infinity
   for(const {stroke,screen:p,left,right,top,bottom} of lines){
@@ -259,22 +263,13 @@ export function picker(strokes,ignoreGuide=false){
   return best
  }
 }
-export function eraseAt(strokes,x,y){
- const p=new V(),a=new T.Vector2(),b=new T.Vector2(),m=new T.Vector2(x,y)
- let nearest=Infinity,found
- for(let s of strokes){
-  for(let j=0;j<s.p.length;j+=4){
-   p.fromArray(s.p,j).project(camera)
-   b.set((p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2)
-   if(j&&p.z>=-1&&p.z<=1){
-    const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)))
-    const d=Math.hypot(m.x-a.x-t*dx,m.y-a.y-t*dy)-s.p[j+3]/worldPixel()
-    if(d<12&&d<nearest){nearest=d;found=s}
-   }
-   a.copy(b)
-  }
- }
- return found
+export function beginErase(strokes,radius,vacuum){
+ const epsilon=worldPixel()*2
+ const shield=sheet?(x,y,z)=>{
+  const point=hit(x,y)
+  return point&&-point.applyMatrix4(camera.matrixWorldInverse).z+epsilon<z
+ }:null
+ return eraser(projected(strokes,0),{radius,vacuum,shield,flat:view.flat,near:camera.near,far:camera.far})
 }
 export function makeGuide(kind,points){
  return {kind,center:view.target.toArray(),q:camera.quaternion.toArray(),w:worldPixel()*innerWidth*.76,h:worldPixel()*innerHeight*.72,points}

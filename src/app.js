@@ -192,6 +192,40 @@ async function newDoc(){
 }
 $('add').onclick=newDoc
 $('undo').onclick=()=>step(history,future);$('redo').onclick=()=>step(future,history)
+const cursor=$('eraseCursor'),diameter=$('eraseSize')
+let vacuum=false
+try{
+ const size=Number(localStorage.getItem('arcline-eraser'))
+ if(size>=2&&size<=160)diameter.value=size
+}catch{}
+function ring(x,y){
+ cursor.style.left=x+'px';cursor.style.top=y+'px'
+ cursor.hidden=false
+}
+function eraseUI(){
+ const active=tool==='erase'
+ cursor.hidden=true
+ cursor.style.width=cursor.style.height=diameter.value+'px'
+ cursor.classList.toggle('whole',vacuum)
+ $('editor').classList.toggle('erasing',active)
+ $('eraseTools').hidden=!active
+ $('eraseValue').textContent=diameter.value+' px'
+ $('erase').lastChild.textContent=active&&vacuum?'Vacuum':'Erase'
+ $('eraseTip').textContent=vacuum?'Remove entire strokes on contact.':'Cut through the center of a stroke.'
+ for(const id of ['partial','vacuum']){
+  const on=(id==='vacuum')===vacuum
+  $(id).classList.toggle('on',on)
+  $(id).setAttribute('aria-pressed',String(on))
+ }
+}
+diameter.oninput=()=>{
+ eraseUI();ring(innerWidth/2,innerHeight/2)
+ try{localStorage.setItem('arcline-eraser',diameter.value)}catch{}
+}
+diameter.onchange=diameter.onpointerup=diameter.onblur=()=>{cursor.hidden=true}
+$('partial').onclick=()=>{vacuum=false;eraseUI()}
+$('vacuum').onclick=()=>{vacuum=true;eraseUI()}
+canvas.onpointerleave=()=>{cursor.hidden=true}
 function setTool(t){
  stage.clear()
  if(session)return
@@ -200,12 +234,18 @@ function setTool(t){
  if(!['select','subtract'].includes(t)&&selected.size)choose(new Set())
  tool=t;for(let id of ['pen','guide','erase'])$(id).classList.toggle('on',id===t)
  selectionUI()
- canvas.style.cursor=t==='erase'?'cell':'crosshair'
+ if(t==='erase')aids.hide()
+ else vacuum=false
+ eraseUI()
+ canvas.style.cursor=t==='erase'?'none':'crosshair'
  if(t==='guide')toast('Trace a profile to make a curved sheet',0);else toast('')
 }
 for(let t of ['pen','erase','guide'])$(t).onclick=()=>{
  if(t==='pen'&&tool==='pen')aids.toggleCorrection()
- else setTool(t)
+ else{
+  if(t==='erase')vacuum=tool==='erase'&&!vacuum
+  setTool(t)
+ }
 }
 $('select').onclick=()=>{
  setTool(tool==='select'?'subtract':'select')
@@ -269,6 +309,7 @@ $('info').onclick=()=>$('intro').showModal()
 $('dismiss').onclick=()=>$('intro').close()
 function cancel(){
  controls.cancel()
+ cursor.hidden=true
  draft=null;gesture=null;touches.clear();S.preview([]);if(doc&&!session){S.paint(ink,selected);selectionUI()}
 }
 function sample(e){
@@ -294,10 +335,10 @@ function sample(e){
   }
   d.prev={x,y};return
  }
- if(d.tool==='erase'){
- const s=S.eraseAt(d.remaining,x,y)
- if(s){d.remaining=d.remaining.filter(v=>v!==s);d.dirty=true}
- return
+ if(d.erase){
+  ring(x,y)
+  if(d.erase.sweep(x,y))d.dirty=true
+  return
  }
  const p={x,y,pressure:e.pointerType==='pen'?e.pressure:0}
  if(aids.correct){
@@ -346,7 +387,9 @@ function updatePreview(){
   if(draft.dirty){S.sweep(ink,draft.working);selectionUI(draft.working);draft.dirty=false}
   return
  }
- if(draft.dirty){S.paint(draft.remaining);draft.dirty=false}
+ if(draft.erase){
+  if(draft.dirty){S.paint(draft.erase.result(ink));draft.dirty=false}
+ }
  else{
   const lines=(draft.lock?shapeLines(draft):draft.lines).filter(l=>l.p.length>=8)
   S.preview(draft.tool==='pen'?mirrored(lines):lines)
@@ -360,12 +403,11 @@ function commit(){
  if(d.inject){if(d.source)brushes.sample(d.source);else toast('No stroke found · Tap ink or cancel with the pipette');return}
  if(d.rails){session.add(d.hits);return}
  if(d.pick){choose(d.working);return}
- if(d.tool==='erase'){if(d.remaining.length!==ink.length){
-  const removed=new Set(ink)
-  for(const s of d.remaining)removed.delete(s)
-  edit({strokes:doc.strokes.filter(s=>!removed.has(s))})
+ if(d.erase){
+  cursor.hidden=true
+  if(d.erase.changed)edit({strokes:d.erase.result(doc.strokes)})
+  return
  }
- return}
  if(d.tool==='guide'){
  const p=d.lines[0]?.p||[],points=[]
  for(let i=0;i<p.length;i+=4)points.push(p.slice(i,i+3))
@@ -390,6 +432,7 @@ canvas.onpointerdown=e=>{
  canvas.setPointerCapture(id)
  if(e.pointerType==='touch'){
  if(draft?.type==='pen'||performance.now()<blockUntil)return
+ cursor.hidden=true
  touches.set(id,{x,y})
  if(touches.size>=2){
  if(draft?.type==='touch'){draft=null;S.preview([]);if(!session)choose(selected)}
@@ -402,7 +445,8 @@ canvas.onpointerdown=e=>{
  }else if(e.button!==0||e.shiftKey){gesture={x,y,id,pan:e.button===1};return}
  if(draft)return
  if(session?.solid){gesture={x,y,id};return}
- draft={type:e.pointerType,id,tool:!session&&e.button===5?'erase':tool,lines:[],remaining:ink}
+ draft={type:e.pointerType,id,tool:!session&&e.button===5?'erase':tool,lines:[]}
+ if(draft.tool==='erase')draft.erase=S.beginErase(ink,+diameter.value/2,vacuum)
  if(draft.tool==='pen'&&!shown(doc,doc.groups.find(g=>g.id===doc.activeGroup))){
   draft=null;toast('Active group hidden · Show it in Stage before drawing');return
  }
@@ -417,6 +461,7 @@ canvas.onpointerdown=e=>{
 }
 canvas.onpointermove=e=>{
  const id=e.pointerId,x=e.clientX,y=e.clientY
+ if(!draft&&!gesture&&tool==='erase'&&e.pointerType!=='touch')ring(x,y)
  if(draft?.id===id){
  if(touches.has(id))touches.set(id,{x,y})
  const co=e.getCoalescedEvents?.()
@@ -441,7 +486,7 @@ canvas.onpointerup=e=>{
  touches.delete(id)
  if(draft?.id===id){
  if(draft.type==='pen')blockUntil=performance.now()+120
- if(draft.pick||draft.rails)sample(e)
+ if(draft.pick||draft.rails||draft.erase)sample(e)
  if(draft.lock)draft.tip={x:e.clientX,y:e.clientY,pressure:draft.tip.pressure}
  commit()
  }
@@ -462,7 +507,7 @@ canvas.onwheel=e=>{e.preventDefault();if(!draft&&!controls.busy())S.panZoom(e.cl
 window.addEventListener('blur',cancel)
 window.addEventListener('resize',()=>{menu.hidden=true;cancel()})
 window.onkeydown=e=>{
- if(!doc||$('intro').open||draft||e.target.tagName==='INPUT')return
+ if(!doc||$('intro').open||draft||(e.target.tagName==='INPUT'&&e.target!==diameter))return
  const k=e.key.toLowerCase()
  if(controls.busy()){if(k==='escape')controls.cancel();return}
  if(k==='escape'&&!$('stagePanel').hidden){stage.close();return}
@@ -477,7 +522,7 @@ window.onkeydown=e=>{
  if(selecting()&&(k==='delete'||k==='backspace')){e.preventDefault();$('removePick').click();return}
  if(!e.ctrlKey&&!e.metaKey&&(k==='w'||k==='v')){$('select').click();return}
  if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
- else if(!e.ctrlKey&&!e.metaKey&&['p','e','g'].includes(k))setTool({p:'pen',e:'erase',g:'guide'}[k])
+ else if(!e.ctrlKey&&!e.metaKey&&['p','e','g'].includes(k))k==='e'?$('erase').click():setTool(k==='p'?'pen':'guide')
 }
 S.home(true)
 const example={strokes:racer(),guide:null,camera:S.cameraState()}
