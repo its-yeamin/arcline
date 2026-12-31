@@ -10,6 +10,18 @@ Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house 
 - Choose **New folder** and move projects into it, or open a folder before creating or importing a project. Folders are one level deep. Deleting a folder keeps all its drawings in All projects.
 - Search by name in the current view, sort by name or last modification, or choose **Recent** for the last twelve projects. Backups cover one sketch each. Folder membership is local.
 
+## Camera and saved views
+
+Tap **Camera** below the compass. Choose **Orbit**, **Pan**, **Zoom** or **Lens** and drag on the canvas with the S Pen, a finger or a mouse. Drag up to approach or widen the lens and down to retreat or narrow it. Close Camera with × to resume drawing.
+
+- With Finger draw off, drag one finger to orbit. Double-tap to snap to the nearest standard orthographic view. Slide two fingers to pan or pinch to zoom around their midpoint. Double-tap with three fingers to switch projection, or slide three vertically to adjust the lens. The panel provides buttons for devices that intercept these gestures.
+- Hold one finger on a stroke or the visible grid to pin the orbit center. In Camera you can also tap **Pick pivot**, then tap with your pen. **Unpin** releases it. **Pivot** toggles the marker. In Orbit, a hold over empty space releases a pin or resets an unpinned view.
+- Choose one of six standard angles or **Fit ink** to frame the selection or all visible ink. Fit clears the pivot. **Thirds** and **Details** display composition and camera readouts. Image exports omit the overlays.
+- Enter **10–500 mm** or choose a preset to return to perspective. An explicit lens uses a 36 mm horizontal sensor. Older projects and Reset view use a 36° vertical field of view until you choose a lens. The displayed equivalent changes with screen shape.
+- Open **Saved views → Save view** to insert a shot after the active one. Each project holds up to 64. Each view records the camera, projection, lens and pivot. Thumbnails reflect the current drawing. Tap one to recall it. Move the camera and tap **Update** to replace that shot.
+- Use checkboxes or long-press a thumbnail for batch selection. Use ↑ and ↓ to reorder. Select one to rename it. Deletion requires confirmation and is permanent. Drawing undo leaves saved views intact.
+- Use the arrows to step, drag the timeline to scrub or tap **Play**. Choose ½×, 1× or 2× and Once, Loop or Swing. Projection switches halfway between unlike shots. Playback is an in-app preview. Export the project to back up the sequence.
+
 ## Export a 3D model
 
 Open a sketch and tap its name → **Export 3D model**. Check the visible group, stroke and triangle totals. Stage visibility controls what exports. Use **Solo** for one group. Selection and camera cropping have no effect. Stroke geometry uses the world coordinates from the drawing with Y up. Export runs offline on the device.
@@ -129,7 +141,7 @@ Keyboard shortcuts include W or V for selection polarity, Ctrl+A for all visible
 
 Tap the project name at the upper left and choose **Export project**. Check Downloads for the **.arcline.json** file and copy it to another device or backup location. Export each drawing separately. On a new device, choose **Import project** from the same menu and select the file. The app validates it before adding a new editable project. Repeated names get a numbered suffix. Neither action requires an internet connection.
 
-The version 1 JSON file includes the name, stroke colors, world positions and radii, current guide, images and camera. Undo history and tool preferences stay out of the file. Limits are 32 MiB, 300,000 stroke samples and 100,000 guide points. The file is unencrypted. Changes made after export require a new backup.
+The version 1 JSON file includes the name, stroke colors, world positions and radii, current guide, images, camera and saved views. Undo history and tool preferences stay out of the file. Limits are 32 MiB, 300,000 stroke samples and 100,000 guide points. The file is unencrypted. Changes made after export require a new backup.
 
 Sketches stay in IndexedDB for the specific origin and browser profile. A new hostname, protocol or port opens a different library. Clearing site data or eviction can lose work. There is no automatic cloud sync or multi-tab conflict detection. Avoid editing the same sketch in multiple tabs.
 

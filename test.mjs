@@ -1,3 +1,4 @@
+import {testCamera} from './test-camera.mjs'
 import {testLiquify} from './test-liquify.mjs'
 import {testModel} from './test-model.mjs'
 import {chromium} from 'playwright-core'
@@ -820,6 +821,7 @@ console.log('PASS offline 4096 PNG, alpha, tile seams, clean selected ink, curre
 }
 await testModel(page,restore,read)
 await testLiquify(page,restore,read)
+await testCamera(page,restore,read,backup)
 assert.deepEqual(errors,[])
 // Simulate an existing installation without touching a real user profile.
 const legacy=await browser.newPage()

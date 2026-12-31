@@ -10,7 +10,7 @@ function requireValid(ok){
  if(!ok)throw new Error('Invalid Arcline project. Choose an intact backup.')
 }
 
-function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,activeGroup,solo,images}){
+function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,activeGroup,solo,images,shots}){
  requireValid(Array.isArray(strokes))
  const ids=new Set()
  if(groups!==undefined){
@@ -44,10 +44,14 @@ function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,acti
   return copy
  })
  const sheet=validateGuide(guide)
- requireValid(camera)
- const {yaw,pitch,d,target,flat}=camera
- requireValid(finite(yaw)&&finite(pitch)&&Math.abs(pitch)<=Math.PI/2&&positive(d)&&vector(target)&&typeof flat==='boolean')
- const result={strokes:lines,guide:sheet,camera:{yaw,pitch,d,target,flat}}
+ const result={strokes:lines,guide:sheet,camera:validateCamera(camera)}
+ if(shots!==undefined){
+  requireValid(Array.isArray(shots)&&shots.length<=64)
+  result.shots=shots.map(s=>{
+   requireValid(typeof s?.name==='string'&&s.name.trim()&&s.name.length<=64)
+   return {name:s.name,camera:validateCamera(s.camera)}
+  })
+ }
  if(groups)Object.assign(result,{groups,activeGroup,...(solo!==undefined?{solo}:{})})
  if(images!==undefined){
   requireValid(Array.isArray(images)&&images.length<=2)
@@ -77,6 +81,16 @@ function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,acti
   requireValid(Array.isArray(surfaces)&&surfaces.length<=12&&surfaces.every(Boolean))
   result.surfaces=surfaces.map(validateGuide)
  }
+ return result
+}
+
+function validateCamera(camera){
+ requireValid(camera)
+ const {yaw,pitch,d,target,flat,focal,pin}=camera
+ requireValid(finite(yaw)&&finite(pitch)&&Math.abs(pitch)<=Math.PI/2&&positive(d)&&vector(target)&&typeof flat==='boolean')
+ const result={yaw,pitch,d,target,flat}
+ if(focal!==undefined){requireValid(finite(focal)&&focal>=10&&focal<=500);result.focal=focal}
+ if(pin!==undefined){requireValid(vector(pin));result.pin=pin}
  return result
 }
 

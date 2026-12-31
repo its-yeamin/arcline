@@ -18,6 +18,7 @@ import * as S from './scene.js'
 import {controller} from './transform.js'
 import {builder} from './builder.js'
 import {shapes} from './surfaces.js'
+import {cameraPanel} from './camera.js'
 let lib,item,session=null
 const $=id=>document.getElementById(id),canvas=$('stage'),menu=$('menu')
 let tool='pen',finger=false,current,doc,history=[],future=[],timer,db,saving=0
@@ -43,6 +44,10 @@ const stage=stagePanel({
  hideBrush:()=>brushes.hide()
 })
 const aids=aidPanel(toast,()=>{stage.close();brushes.hide()},S.flashAxes)
+const rig=cameraPanel({state:()=>({doc,name:current,ink,selected}),save,toast,
+ store(shots){doc={...doc,shots};save()},
+ prepare(){stage.close();aids.hide();brushes.hide();cursor.hidden=true;toast('')}
+})
 for(const id of ['openStage','brushes','size','alpha'])$(id).addEventListener('click',aids.hide)
 $('reflect').onclick=()=>{
  const copies=reflections(selected,aids.mask)
@@ -137,8 +142,9 @@ function step(from,to){
  if(!from.length||draft||session)return
  to.push({doc,selected})
  stage.clear()
- const state=from.pop()
+ const state=from.pop(),shots=doc.shots
  doc=doc.activeBrush?{...state.doc,activeBrush:doc.activeBrush,...(doc.presets?{presets:doc.presets}:{})}:state.doc
+ if(shots)doc={...doc,shots}
  selected=selecting()?state.selected:new Set()
  draw();save()
 }
@@ -148,7 +154,7 @@ async function open(key){
  enter(info,data)
 }
 function enter(info,data){
- cancel();saving++;selected=new Set()
+ rig.resetProject();lastTriple=lastTap=null;cancel();saving++;selected=new Set()
  item=info;current=info.name;history=[];future=[];stage.close();aids.reset();doc=grouped(data);brushes.init(data)
  $('library').hidden=true;$('editor').hidden=false
  S.restore(data.camera)
@@ -384,11 +390,11 @@ $('surface').onclick=()=>tracing()?stage.resources():popup('surface',[
 function place(kind){edit({guide:S.makeGuide(kind)});setTool('pen')}
 function closeGuide(){if(doc.guide)edit({guide:null});setTool('pen');toast('Free ink · strokes land at orbit depth')}
 $('close').onclick=()=>tracing()?imageAction('view',doc.images.indexOf(tracing())):closeGuide()
-$('home').onclick=()=>S.home(current==='Cloud Racer')
-$('axis').onclick=S.snap
+$('home').onclick=rig.reset
+$('axis').onclick=()=>{S.snap();save()}
 $('grid').onclick=()=>$('grid').classList.toggle('on',S.toggleFloor())
 $('grid').classList.add('on')
-$('projection').onclick=()=>{S.view.flat=!S.view.flat;S.update()}
+$('projection').onclick=()=>rig.projection()
 $('finger').onclick=()=>{$('finger').classList.toggle('on',finger=!finger);toast(finger?'Finger ink on · Two fingers pan and zoom':'One finger orbits')}
 $('inject').onclick=()=>{
  const arm=tool!=='inject'
@@ -523,9 +529,23 @@ function pair(){
  const [a,b]=touches.values()
  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,len:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
 }
+let lastTriple=null,wheelTimer
+function center(){
+ let x=0,y=0
+ for(const p of touches.values()){x+=p.x;y+=p.y}
+ return {x:x/touches.size,y:y/touches.size}
+}
+function navigation(x,y,id,touch){
+ const g=gesture={x,y,id,tx:x,ty:y,lens:S.focal(),mode:rig.open()?rig.mode:'Orbit',start:touch?performance.now():undefined}
+ if(touch&&!session&&g.mode==='Orbit')setTimeout(()=>{
+  if(gesture!==g||g.moved||touches.size!==1)return
+  g.held=true;lastTap=null;rig.pin(x,y)
+ },520)
+}
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
  const x=e.clientX,y=e.clientY,id=e.pointerId
+ rig.pause(true)
  canvas.setPointerCapture(id)
  if(e.pointerType==='touch'){
  if(draft?.type==='pen'||performance.now()<blockUntil)return
@@ -538,14 +558,18 @@ canvas.onpointerdown=e=>{
   else{S.preview([]);if(!session)choose(selected)}
   draft=null
  }
- gesture={pair:pair()};lastTap=null;return
+ if(gesture?.blocked||gesture?.triple)gesture={blocked:true}
+ else if(touches.size===3&&!session)gesture={triple:true,start:performance.now(),...center(),lens:S.focal()}
+ else gesture=touches.size===2?{pair:pair()}:{blocked:true}
+ lastTap=null;return
  }
- if(!finger||session?.solid){gesture={x,y,id,start:performance.now(),tx:x,ty:y};return}
+ if(!finger||session?.solid||rig.open())return navigation(x,y,id,true)
  }else if(e.pointerType==='pen'){
  if(draft||gesture)cancel()
  touches.clear()
  }else if(e.button!==0||e.shiftKey){gesture={x,y,id,pan:e.button===1};return}
  if(draft)return
+ if(rig.open())return navigation(x,y,id,false)
  if(session?.solid){gesture={x,y,id};return}
  if(session?.liquid){
   draft={type:e.pointerType,id,liquid:true}
@@ -568,7 +592,7 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
  const id=e.pointerId,x=e.clientX,y=e.clientY
  if(!draft&&!gesture&&session?.liquid&&e.pointerType!=='touch')session.cursorAt(x,y)
- if(!draft&&!gesture&&tool==='erase'&&e.pointerType!=='touch')ring(x,y)
+ if(!rig.open()&&!draft&&!gesture&&tool==='erase'&&e.pointerType!=='touch')ring(x,y)
  if(draft?.id===id){
  if(touches.has(id))touches.set(id,{x,y})
  const co=e.getCoalescedEvents?.()
@@ -577,20 +601,45 @@ canvas.onpointermove=e=>{
  }
  if(touches.has(id)){
  touches.set(id,{x,y})
+ if(gesture?.triple&&touches.size===3){
+  const g=gesture,p=center()
+  if(Math.hypot(p.x-g.x,p.y-g.y)>8)g.moved=true
+  if(g.moved){
+   rig.lens(g.lens*Math.exp((p.y-g.y)*.01))
+   if(!rig.open())toast(S.view.focal+' mm',700)
+  }
+  return
+ }
  if(touches.size===2&&gesture?.pair){
  let a=gesture.pair,b=pair();S.panZoom(a.x,a.y,b.x,b.y,a.len/b.len);gesture.pair=b;return
  }
  }
  if(gesture?.id===id){
  const g=gesture
- if(g.pan)S.panZoom(g.x,g.y,x,y,1);else S.orbit(x-g.x,y-g.y)
+ if(g.held||g.mode==='Pivot')return
+ if(!g.moved&&g.start!==undefined&&Math.hypot(x-g.tx,y-g.ty)<5)return
+ g.moved=true
+ if(g.pan||g.mode==='Pan')S.panZoom(g.x,g.y,x,y,1)
+ else if(g.mode==='Zoom')S.panZoom(g.tx,g.ty,g.tx,g.ty,Math.exp((y-g.y)*.01))
+ else if(g.mode==='Lens')rig.lens(g.lens*Math.exp((y-g.ty)*.01))
+ else S.orbit(x-g.x,y-g.y)
  g.x=x;g.y=y
  }
 }
 canvas.onpointerup=e=>{
  const id=e.pointerId
- if(gesture&&(gesture.id===id||gesture.pair))save()
- touches.delete(id)
+ if(touches.delete(id)&&(gesture?.triple||gesture?.blocked)){
+  if(!touches.size){
+   const g=gesture,now=performance.now()
+   gesture=null
+   if(g.triple&&!g.moved&&now-g.start<350){
+    if(lastTriple&&now-lastTriple.time<450&&Math.hypot(g.x-lastTriple.x,g.y-lastTriple.y)<80){
+     rig.projection();lastTriple=null
+    }else lastTriple={...g,time:now}
+   }else{lastTriple=null;save()}
+  }
+  return
+ }
  if(draft?.id===id){
  if(draft.type==='pen')blockUntil=performance.now()+120
  if(draft.pick||draft.rails||draft.erase||draft.liquid)sample(e)
@@ -599,23 +648,36 @@ canvas.onpointerup=e=>{
  }
  if(gesture?.id===id){
  const g=gesture,now=performance.now()
- if(now-g.start<300&&Math.hypot(g.tx-g.x,g.ty-g.y)<9){
+ if(g.mode==='Pivot')rig.pin(g.tx,g.ty)
+ else if(g.mode==='Orbit'&&!g.moved&&!g.held&&now-g.start<300){
  if(lastTap&&now-lastTap.time<320&&Math.hypot(g.x-lastTap.x,g.y-lastTap.y)<30){S.snap();lastTap=null}
  else lastTap={x:g.x,y:g.y,time:now}
  }
+ if(!g.held&&g.mode!=='Pivot')save()
  gesture=null
  }
- if(gesture?.pair&&touches.size<2)gesture=null
+ if(gesture?.pair&&touches.size<2){gesture=null;save()}
 }
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{
  if(draft?.id===e.pointerId||gesture?.id===e.pointerId||touches.has(e.pointerId))cancel()
 }
-canvas.onwheel=e=>{e.preventDefault();if(!draft&&!controls.busy())S.panZoom(e.clientX,e.clientY,e.clientX,e.clientY,Math.exp(e.deltaY*.001))}
+canvas.onwheel=e=>{e.preventDefault();if(!draft&&!controls.busy()){
+ rig.pause();S.panZoom(e.clientX,e.clientY,e.clientX,e.clientY,Math.exp(e.deltaY*.001))
+ const project=item
+ clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>{if(doc&&item===project)save()},180)
+}}
 window.addEventListener('blur',cancel)
 window.addEventListener('resize',()=>{menu.hidden=true;cancel()})
 window.onkeydown=e=>{
  if(!doc||$('intro').open||$('imageExport').open||$('modelExport').open||draft||(e.target.tagName==='INPUT'&&e.target!==diameter&&!session?.liquid))return
  const k=e.key.toLowerCase()
+ if(rig.open()){
+  if(k==='escape')rig.close()
+  else if(!$('shots').hidden&&e.target.tagName!=='SELECT'&&['arrowleft','arrowright'].includes(k)){
+   e.preventDefault();$(k==='arrowleft'?'prevShot':'nextShot').click()
+  }
+  return
+ }
  if(controls.busy()){if(k==='escape')controls.cancel();return}
  if(k==='escape'&&!$('stagePanel').hidden){stage.close();return}
  if(k==='escape'&&(!$('studio').hidden||tool==='inject')){brushes.hide();setTool('pen');return}

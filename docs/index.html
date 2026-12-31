@@ -63,7 +63,7 @@
  <div class="studioFoot"><label>Color <input type="color" id="studioColor" aria-label="Brush color"></label><input id="hex" maxlength="7" aria-label="Hex color"><button id="resetBrush">Reset</button></div>
 </aside>
 <div id="right"><canvas width="180" height="180" id="axis" title="Snap to nearest view"></canvas>
-<div class="bar view"><button id="aids" data-i="assist" title="Drawing assists">Assist</button><button id="smoothQuick" title="Toggle stabilization or drag vertically">0%</button><button id="home" data-i="frame" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
+<div class="bar view"><button id="openCamera" data-i="camera" title="Camera">Camera</button><button id="aids" data-i="assist" title="Drawing assists">Assist</button><button id="smoothQuick" title="Toggle stabilization or drag vertically">0%</button><button id="home" data-i="frame" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
 <div class="bar bottom"><button id="finger" data-i="finger" title="Finger drawing">Finger draw</button><em></em><button id="surface" data-i="plane">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button>
 <div id="guideTools" hidden><button id="bend">Bend</button><button id="loft">Loft</button><button id="shapes" data-i="cube">Shapes</button></div>
 <div id="guideActions" hidden><button id="cancelGuide">Cancel</button><button id="doneGuide">Done</button></div>
@@ -132,6 +132,35 @@
  <div id="planes"><button>X</button><button>Y</button><button>Z</button></div>
  <small>Reflect across world planes through the origin.</small>
 </aside>
+<div id="pivotMarker" hidden></div>
+<div id="thirds" hidden></div>
+<aside id="cameraPanel" class="bar" hidden aria-label="Camera">
+ <div class="studioHead"><b>Camera</b><button id="closeCamera" data-i="x" title="Close camera"></button></div>
+ <nav id="camTabs"><button id="navTab">Navigate</button><button id="shotTab">Saved views</button></nav>
+ <div id="navigation">
+  <div id="projectionModes"><button id="perspective">Perspective</button><button id="ortho">Orthographic</button></div>
+  <div class="camRow"><label for="focalSlider">Focal length</label><label><input id="focalNumber" aria-label="Focal length in mm" type="number" min="10" max="500" step="1"> mm</label></div>
+  <input id="focalSlider" type="range" min="10" max="500" value="35">
+  <div id="lenses"><button>18</button><button>35</button><button>50</button><button>85</button><button>135</button></div>
+  <b>Drag on canvas</b>
+  <div id="cameraTools"><button>Orbit</button><button>Pan</button><button>Zoom</button><button>Lens</button></div>
+  <b>Standard views</b>
+  <div id="cardinal"><button>Front</button><button>Back</button><button>Left</button><button>Right</button><button>Top</button><button>Bottom</button></div>
+  <div class="camRow"><button id="frameInk">Fit ink</button><button id="resetCam">Reset view</button><button id="pinCam">Pick pivot</button></div>
+  <small id="pinHint">Hold a finger on a stroke or the floor to pin the orbit center.</small>
+ </div>
+ <div id="shots" hidden>
+  <div class="camRow"><button id="addShot" data-i="plus">Save view</button><button id="updateShot">Update</button></div>
+  <div id="shotList"></div>
+  <div id="shotActions"><button id="shotUp" title="Move earlier">↑</button><button id="shotDown" title="Move later">↓</button><button id="renameShot">Rename</button><button id="deleteShot" title="Delete views" data-i="trash"></button></div>
+  <input id="timeline" type="range" min="0" max="1" step="0.001" value="0" aria-label="Camera timeline">
+  <div id="transport"><button id="prevShot" title="Previous view">‹</button><button id="playShots">Play</button><button id="nextShot" title="Next view">›</button>
+   <select id="shotSpeed" aria-label="Playback speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+   <select id="repeatShots" aria-label="Repeat"><option>Once</option><option>Loop</option><option>Swing</option></select></div>
+ </div>
+ <div class="camOptions"><label><input type="checkbox" id="showPivot" checked> Pivot</label><label><input type="checkbox" id="showThirds"> Thirds</label><label><input type="checkbox" id="showStats"> Details</label></div>
+</aside>
+<div id="camStats" class="bar" hidden></div>
 <aside class="bar" id="stagePanel" hidden aria-label="Stage">
  <div class="studioHead"><b>Stage</b><button id="importImage" hidden data-i="plus">Image</button><button id="newGroup" data-i="plus" title="Add group"></button><button id="closeStage" data-i="x" title="Close Stage"></button></div>
  <nav id="stageTabs"><button>Groups</button><button>Resources</button><button>Environment</button></nav>
@@ -185,6 +214,8 @@
  <footer><span id="exportStatus" role="status"></span><button id="saveImage">Download PNG</button></footer>
 </dialog>
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
+<p><strong>Camera</strong><br>Tap Camera below the compass. Drag to orbit, pan, zoom or change the lens. Choose a standard angle, or pick a stroke or floor point as your orbit center. Saved views → Save view captures the current camera. Tap a thumbnail to recall it. Use Play to preview a sequence. Close Camera to draw.</p>
+<p>With Finger draw off, hold one finger on ink or the floor to pin. Double-tap one finger to snap. Drag three fingers up for a wider lens, down for a longer one. Double-tap three fingers to change projection.</p>
 <p><strong>Export 3D model</strong><br>Tap the project name → Export 3D model. Choose GLB for vertex colors, transparency and materials. For OBJ with materials, unzip the ZIP and keep model.obj beside model.mtl. Only visible Stage groups export. Use Solo to export a single group. Cutout strokes can be exported as solid meshes for manual subtraction.</p>
 <p><strong>Export image</strong><br>Frame your drawing, tap the project name and choose Export image. Current view keeps your framing. Other ratios crop around the center. For a transparent background choose PNG. Enable visible 3D images only if you want to include reference planes. Use Export project for an editable backup.</p>
 <p><strong>Image references</strong><br>Open Stage → Resources → + Image. Choose a photo and use the pad to position it. Done activates tracing inside its edges. The bottom × stops tracing and restores the previous guide. In Resources, choose View, Hide or Board, or tap Place to adjust the plane. Image opacity is separate from pen opacity. Each sketch holds two images. Backups include both.</p>
@@ -200,7 +231,7 @@
 <p>Choose Move, Rotate or Scale and drag the lower-right pad. View follows the screen. X, Y and Z use world axes. Drag right or up to increase. Free rotates like a trackball. Snap locks view movement to one direction and rotation to 15° steps. Switch to Pen to finish.</p>
 <p><strong>Project library</strong><br>Tap a sketch to open it. Use its ••• menu to rename, duplicate, move, export or delete it. The house at the top left returns here.</p>
 <p><strong>Start a sketch</strong><br>New sketch opens a flat sheet facing you. Draw with your S Pen or mouse. Turn on Finger draw to ink with one finger.</p>
-<p><strong>Move around</strong><br>Drag one finger to orbit. Slide two to pan or pinch to zoom. Double-tap to snap. With Finger draw on, use two fingers for pan and zoom. Right-drag or Shift-drag orbits, middle-drag pans and the wheel zooms.</p>
+<p><strong>Move around</strong><br>Drag one finger to orbit. Slide two to pan or pinch to zoom. Double-tap to snap. Hold on ink or the grid to pin the pivot. Double-tap with three fingers to switch projection, or drag three fingers vertically to adjust focal length. With Finger draw on, use two fingers for pan and zoom. Right-drag or Shift-drag orbits, middle-drag pans and the wheel zooms.</p>
 <p><strong>Make a curved guide</strong><br>Choose Guide and trace a profile. The camera turns to reveal the sheet. Use Pen to draw on either side. Close it with × to leave the marks in space. Add another surface from the bottom bar.</p>
 <p><strong>Edit</strong><br>Tap Erase to cut through stroke centers. Tap it again or press E to switch to Vacuum and remove whole strokes. Drag Size to change the ring diameter. A guide shields ink behind it. Close it to reach those strokes. Undo restores one sweep. Tap the width number to adjust it. Toggle the nib for pressure. P / G / E switch tools. Ctrl+Z undoes and Ctrl+Shift+Z redoes.</p>
 <p><strong>Project backups</strong><br>Tap the project name → Export project. Keep the .arcline.json file somewhere safe. Import project opens an editable copy with the strokes, guide and view. Undo history stays in the current session.</p>

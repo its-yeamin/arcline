@@ -133,13 +133,27 @@ floor.position.y=-1.38;floor.material.transparent=true;floor.material.opacity=.2
 scene.add(floor);scene.fog=new T.FogExp2(0xeaf0f5,.05)
 export function toggleFloor(){floor.visible=!floor.visible;render();return floor.visible}
 const ortho=new T.OrthographicCamera(-1,1,1,-1,.01,500),persp=new T.PerspectiveCamera(36,1,.01,500)
-let camera=persp,dirty=false
+let camera=persp,dirty=false,cameraListener
+export function onCameraChange(fn){cameraListener=fn}
 export const view={yaw:0,pitch:0,d:10,target:new V(),flat:false}
+// Legacy cameras used a fixed vertical field of view. A specified lens
+// uses the guide's proposed 36 mm horizontal film width.
+function halfHeight(state,aspect){
+ return state.focal?18/(state.focal*aspect):Math.tan(Math.PI/10)
+}
+export function focal(state=view){
+ return state.focal??18/(innerWidth/innerHeight*Math.tan(Math.PI/10))
+}
+function resetOptions(){
+ delete view.focal;delete view.pin
+}
 export function home(sample=false){
+ resetOptions()
  Object.assign(view,{yaw:sample?.79:0,pitch:sample?.35:0,d:Math.max(9.4,8.9*innerHeight/innerWidth),target:new V(),flat:false});update()
 }
 export function restore(v){
  if(!v)return
+ resetOptions()
  Object.assign(view,v,{target:new V().fromArray(v.target)});update()
 }
 export function cameraState(){return {...view,target:view.target.toArray()}}
@@ -163,43 +177,51 @@ export function brushPreview(target,strokes){
  }
 }
 // Draw a library cover with the saved camera, without the editor's guide or cursor.
-export async function cover(data){
+export async function cover(data,width=480,heightPx=320){
  const temp=new T.Scene()
  const refs=referenceLayer(temp,()=>{})
  refs.sync(data.images,-2)
  await refs.ready()
  const {yaw,pitch,d,target,flat}=data.camera
- const h=d*Math.tan(Math.PI/10),aspect=1.5
- const cam=flat?new T.OrthographicCamera(-h*aspect,h*aspect,h,-h,.01,500):new T.PerspectiveCamera(36,aspect,.01,500)
+ const aspect=width/heightPx,tan=halfHeight(data.camera,aspect),h=d*tan
+ const cam=flat?new T.OrthographicCamera(-h*aspect,h*aspect,h,-h,.01,500):new T.PerspectiveCamera(T.MathUtils.radToDeg(2*Math.atan(tan)),aspect,.01,500)
  const center=new V().fromArray(target)
  cam.position.setFromSphericalCoords(d,Math.PI/2-pitch,yaw).add(center)
  cam.lookAt(center)
  const mesh=new T.Mesh(geometry(visible(data)),inkMaterials)
  temp.add(mesh)
  const thumb=document.createElement('canvas')
- thumb.width=480;thumb.height=320
+ thumb.width=width;thumb.height=heightPx
  const ctx=thumb.getContext('2d')
- const scale=Math.min(canvas.width/480,canvas.height/320,1)
- const w=Math.floor(480*scale),height=Math.floor(320*scale),ratio=gpu.getPixelRatio()
+ const scale=Math.min(canvas.width/width,canvas.height/heightPx,1)
+ const w=Math.floor(width*scale),height=Math.floor(heightPx*scale),ratio=gpu.getPixelRatio()
  try{
   gpu.setViewport(0,0,w/ratio,height/ratio)
   gpu.render(temp,cam)
-  ctx.drawImage(canvas,0,canvas.height-height,w,height,0,0,480,320)
+  ctx.drawImage(canvas,0,canvas.height-height,w,height,0,0,width,heightPx)
   return thumb.toDataURL('image/webp',.9)
  }finally{
   gpu.setViewport(0,0,innerWidth,innerHeight)
   mesh.geometry.dispose()
   refs.sync()
-  render()
+  gpu.render(scene,camera)
  }
 }
 export function snap(){
- if(Math.abs(view.pitch)>.84){view.pitch=Math.sign(view.pitch)*(Math.PI/2-.0001);view.yaw=0}
+ if(view.pin)view.target.fromArray(view.pin)
+ const horizontal=Math.max(Math.abs(Math.cos(view.yaw)),Math.abs(Math.sin(view.yaw)))
+ if(Math.abs(Math.tan(view.pitch))>horizontal){view.pitch=Math.sign(view.pitch)*(Math.PI/2-.0001);view.yaw=0}
  else{view.pitch=0;view.yaw=Math.round(view.yaw/(Math.PI/2))*Math.PI/2}
  view.flat=true;update()
 }
 export function orbit(dx,dy){
- view.yaw-=dx*.006;view.pitch=T.MathUtils.clamp(view.pitch+dy*.006,-1.5707,1.5707);update()
+ const yaw=view.yaw-dx*.006,pitch=T.MathUtils.clamp(view.pitch+dy*.006,-1.5707,1.5707)
+ if(view.pin){
+  const center=new V().fromArray(view.pin)
+  const q=new T.Quaternion().setFromEuler(new T.Euler(-pitch,yaw,0,'YXZ'))
+  view.target.sub(center).applyQuaternion(camera.quaternion.clone().invert()).applyQuaternion(q).add(center)
+ }
+ view.yaw=yaw;view.pitch=pitch;update()
 }
 function axisWidget(){
  const ctx=axis.getContext('2d');ctx.clearRect(0,0,180,180)
@@ -215,13 +237,22 @@ function axisWidget(){
  }
 }
 export function update(){
- const aspect=innerWidth/innerHeight,h=view.d*Math.tan(Math.PI/10)
+ const aspect=innerWidth/innerHeight,tan=halfHeight(view,aspect),h=view.d*tan
+ persp.fov=T.MathUtils.radToDeg(2*Math.atan(tan))
  camera=view.flat?ortho:persp
  Object.assign(ortho,{left:-h*aspect,right:h*aspect,top:h,bottom:-h})
  persp.aspect=aspect
  camera.position.setFromSphericalCoords(view.d,Math.PI/2-view.pitch,view.yaw).add(view.target)
  camera.lookAt(view.target);camera.updateProjectionMatrix();camera.updateMatrixWorld()
- document.querySelector('#lens').textContent=view.flat?'Orthographic':'Perspective'
+ document.querySelector('#lens').textContent=view.flat?'Orthographic':('Perspective · '+Math.round(focal())+' mm')
+ const marker=document.getElementById('pivotMarker')
+ marker.hidden=!view.pin||!document.getElementById('showPivot').checked
+ if(!marker.hidden){
+  const p=new V().fromArray(view.pin).project(camera)
+  marker.hidden=Math.abs(p.z)>1
+  marker.style.left=(p.x+1)*50+'%';marker.style.top=(1-p.y)*50+'%'
+ }
+ cameraListener?.()
  document.querySelector('#projection').classList.toggle('on',view.flat)
  axisWidget();render()
 }
@@ -238,14 +269,14 @@ export function onPlane(x,y){
 }
 export function panZoom(x,y,nx,ny,factor){
  const p=onPlane(x,y)
- view.d=T.MathUtils.clamp(view.d*factor,.45,100);update()
+ view.d=T.MathUtils.clamp(view.d*factor,.45,400);update()
  view.target.add(p.sub(onPlane(nx,ny)));update()
 }
 export function hit(x,y){
  const surface=references.target||sheet
  return surface?cast(x,y).intersectObject(surface,false)[0]?.point:onPlane(x,y)
 }
-export function worldPixel(){return 2*view.d*Math.tan(Math.PI/10)/innerHeight}
+export function worldPixel(){return 2*view.d*halfHeight(view,innerWidth/innerHeight)/innerHeight}
 // The camera stays fixed during a selection sweep. Project once per gesture.
 function projected(strokes,padding){
  const pt=new V(),scale=worldPixel()
@@ -264,7 +295,7 @@ function projected(strokes,padding){
   return {stroke,screen,left,right,top,bottom}
  })
 }
-export function picker(strokes,ignoreGuide=false){
+export function picker(strokes,ignoreGuide=false,position=false){
  const lines=projected(strokes,8),scale=worldPixel()
  return (x,y)=>{
   let best,score=Infinity,depth=Infinity
@@ -280,11 +311,36 @@ export function picker(strokes,ignoreGuide=false){
      const point=hit(u,v)
      if(point&&-point.applyMatrix4(camera.matrixWorldInverse).z+scale*2<z)continue
     }
-    best=stroke;score=d;depth=z
+    best=stroke
+    if(position){
+     const f=view.flat?t:t*p[i-2]/((1-t)*p[i+2]+t*p[i-2])
+     best=new V().fromArray(stroke.p,i-4).lerp(new V().fromArray(stroke.p,i),f)
+    }
+    score=d;depth=z
    }
   }
   return best
  }
+}
+export function pinPoint(strokes,x,y){
+ const point=picker(strokes,true,true)(x,y)
+ if(point)return point
+ if(!floor.visible)return null
+ const ground=cast(x,y).ray.intersectPlane(new T.Plane(Y,1.38),new V())
+ return ground&&Math.max(Math.abs(ground.x),Math.abs(ground.z))<=40?ground:null
+}
+export function frameInk(strokes){
+ if(!strokes.length)return false
+ const box=new T.Box3(),pt=new V()
+ let radius=0
+ for(const {p} of strokes)for(let i=0;i<p.length;i+=4){
+  box.expandByPoint(pt.fromArray(p,i));radius=Math.max(radius,p[i+3])
+ }
+ const sphere=box.expandByScalar(radius).getBoundingSphere(new T.Sphere())
+ const tan=halfHeight(view,innerWidth/innerHeight)*Math.min(1,innerWidth/innerHeight)
+ view.target.copy(sphere.center);delete view.pin
+ view.d=T.MathUtils.clamp(sphere.radius*1.12/(view.flat?tan:Math.sin(Math.atan(tan))),.45,400)
+ update();return true
 }
 export function beginErase(strokes,radius,vacuum){
  const epsilon=worldPixel()*2
