@@ -1,7 +1,7 @@
 // v1 drawings stay in docs. Keep previews separate so listing the library
 // never needs to deserialize every drawing's stroke arrays.
 function row(name,data,folder=''){
- return {name,folder,id:cryptoId(),modified:Date.now(),count:data.strokes.length+(data.images?.length||0)}
+ return {name,folder,id:cryptoId(),modified:Date.now(),count:data.strokes.length+(data.images?.length||0)+(data.models?.length||0)}
 }
 function cryptoId(){return crypto.getRandomValues(new Uint32Array(4)).join('-')}
 
@@ -73,7 +73,7 @@ export function write(db,item,data){
  return change(db,({docs,meta,next})=>next(meta.get(item.name),old=>{
   check(item,old)
   docs.put(data,item.name)
-  meta.put({...old,modified:Date.now(),count:data.strokes.length+(data.images?.length||0),preview:null})
+  meta.put({...old,modified:Date.now(),count:data.strokes.length+(data.images?.length||0)+(data.models?.length||0),preview:null})
  }))
 }
 export function cacheImage(db,item,preview){

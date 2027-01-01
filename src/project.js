@@ -1,4 +1,5 @@
 import {readWorld} from './world.js'
+import {validateModels} from './import-mesh.js'
 import {decode} from './reference.js'
 import {checkBrush,settings} from './brush.js'
 // v1 stores final world-space samples (x,y,z,radius), independent of screen DPI.
@@ -11,7 +12,7 @@ function requireValid(ok){
  if(!ok)throw new Error('Invalid Arcline project. Choose an intact backup.')
 }
 
-function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,activeGroup,solo,images,shots,environment}){
+function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,activeGroup,solo,images,shots,environment,models}){
  requireValid(Array.isArray(strokes))
  const ids=new Set()
  if(groups!==undefined){
@@ -67,6 +68,10 @@ function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,acti
    return {name,data,aspect,mode,matrix,opacity}
   })
   for(const mode of ['trace','board'])requireValid(images.filter(r=>r.mode===mode).length<=1)
+ }
+ if(models!==undefined){
+  result.models=validateModels(models,requireValid)
+  requireValid([...result.models,...(result.images||[])].filter(r=>r.mode==='trace').length<=1)
  }
  if(activeBrush!==undefined){
   requireValid(checkBrush(activeBrush))

@@ -79,20 +79,28 @@ export function referenceLayer(scene,render){
  return {sync,get target(){return target},ready:()=>Promise.all([...cache.values()].map(item=>item.ready))}
 }
 
-export function placement(ref,index,images,controls,show,fit,exit){
+export function placement(ref,index,images,controls,show,fit,exit,toast){
  const $=id=>document.getElementById(id)
  let matrix=new T.Matrix4().fromArray(ref.matrix)
- const slider=$('imageAlpha')
+ const slider=$('imageAlpha'),model=!!ref.mesh,units=$('meshScale')
+ $('placementTitle').textContent=model?'Place model':'Place image'
+ $('meshUnits').hidden=$('meshSize').hidden=!model
+ $('pinImage').hidden=model
+ $('fitImage').textContent=model?'Reset and fit view':'Face current view'
+ units.value='fit'
+ units.onchange=()=>{matrix.fromArray(fit(ref,units.value));update()}
  function update(next=matrix){
   $('imagePercent').textContent=slider.value+'%'
+  if(model)$('meshSize').textContent=ref.mesh.faces.toLocaleString()+' triangles · '+ref.mesh.size.toPrecision(4)+' source units. Choosing units resets placement at the origin.'
   const preview=images.slice()
   preview[index]={...ref,mode:'view',matrix:next.toArray(),opacity:+slider.value}
   show(preview,index)
  }
- $('fitImage').onclick=()=>{matrix.fromArray(fit(ref));update()}
+ $('fitImage').onclick=()=>{units.value='fit';matrix.fromArray(fit(ref));update()}
  $('pinImage').onclick=()=>end(true,'board')
  function end(commit,mode='trace'){
   controls.cancel()
+  units.onchange=null
   $('editor').classList.remove('building')
   $('imagePlacement').hidden=$('guideActions').hidden=true
   $('pinImage').onclick=$('fitImage').onclick=$('doneGuide').onclick=$('cancelGuide').onclick=slider.oninput=null
@@ -104,14 +112,21 @@ export function placement(ref,index,images,controls,show,fit,exit){
  slider.value=ref.opacity;slider.oninput=()=>update()
  $('doneGuide').onclick=()=>end(true)
  $('cancelGuide').onclick=()=>end(false)
- controls.reset();controls.show('Image')
+ controls.reset();controls.show(model?'Model':'Image')
  update()
  return {
   solid:true,cancel:()=>end(false),
   placement:()=>({
    center:new T.Vector3().setFromMatrixPosition(matrix),
    preview:m=>update(matrix.clone().premultiply(m)),
-   commit:m=>{matrix.premultiply(m);update()}
+   commit:m=>{
+    const next=matrix.clone().premultiply(m)
+    if(model&&(!next.elements.every(x=>Number.isFinite(x)&&Math.abs(x)<1e7)||next.determinant()<1e-18)){
+     toast('Scale outside supported range · Try Reset and fit view')
+     return
+    }
+    matrix=next;update()
+   }
   })
  }
 }

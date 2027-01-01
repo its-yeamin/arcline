@@ -1,4 +1,6 @@
 import {restyle} from './restyle.js'
+import {importMesh,maxModels,maxFaces} from './import-mesh.js'
+import {fitModel} from './mesh-layer.js'
 import {liquify} from './liquify.js'
 import {exportModel} from './export-model.js'
 import {exportImage} from './export-image.js'
@@ -35,12 +37,13 @@ const brushes=studio({
 })
 const selecting=()=>tool==='select'||tool==='subtract'
 let ink=[]
-const tracing=()=>doc?.images?.find(r=>r.mode==='trace')
+const tracing=()=>doc?.models?.find(r=>r.mode==='trace')||doc?.images?.find(r=>r.mode==='trace')
+const untrace=items=>items.map(r=>r.mode==='trace'?{...r,mode:'view'}:r)
 const showBoard=board(imageAction,color=>brushes.color(color),toast)
 const environment=worldPanel({state:()=>({doc,item}),toast,
  store(environment,commit){doc={...doc,environment};if(commit)save()}
 })
-const stage=stagePanel({environment,
+const stage=stagePanel({environment,modelAction,
  imageAction,
  state:()=>({doc,selected}),toast,edit,
  activate(change){doc={...doc,...change};draw();save()},
@@ -144,8 +147,8 @@ function draw(){
  }
  stage.refresh()
  S.paint(ink,selected);S.showGuide(tracing()?null:doc.guide)
- S.showImages(doc.images);showBoard(doc.images)
- $('surface').lastChild.textContent=tracing()?'Tracing image':doc.guide?doc.guide.kind+' guide':'Add guide'
+ S.showModels(doc.models);S.showImages(doc.images);showBoard(doc.images)
+ $('surface').lastChild.textContent=tracing()?.mesh?'Tracing model':tracing()?'Tracing image':doc.guide?doc.guide.kind+' guide':'Add guide'
  $('close').hidden=!doc.guide;$('undo').disabled=!history.length;$('redo').disabled=!future.length
  selectionUI()
 }
@@ -184,7 +187,7 @@ async function goHome(){
  if(!db||draft)return
  if(await save()){
   stage.close();ink=[];doc=null;current=null;history=[];future=[];selected=new Set()
-  S.environment();S.paint([]);S.showGuide(null);S.showImages();showBoard()
+  S.environment();S.paint([]);S.showGuide(null);S.showImages();S.showModels();showBoard()
   lib.show()
  }
 }
@@ -299,12 +302,65 @@ $('select').onclick=()=>{
  setTool(tool==='select'?'subtract':'select')
  toast(tool==='select'?'Sweep across strokes to add · Tap Select again to subtract':'Sweep across strokes to remove',1900)
 }
-function traceWarning(){toast('Tap × beside Tracing image before making a guide.')}
+function traceWarning(){toast('Tap × to stop tracing before making a guide.')}
+function modelFit(ref,units){return fitModel(ref,S.view.target,S.worldPixel(),units)}
+function storeModel(index,ref){
+ const models=ref.mode==='trace'?untrace(doc.models||[]):(doc.models||[]).slice()
+ models[index]=ref
+ edit({models,...(ref.mode==='trace'&&doc.images?{images:untrace(doc.images)}:{})})
+}
+function placeModel(index,ref){
+ stage.close();aids.hide();brushes.hide();setTool('pen')
+ S.showGuide(null)
+ session=placement(ref,index,doc.models||[],controls,S.showModels,modelFit,result=>{
+  session=null
+  if(result){
+   storeModel(index,result)
+   toast('Trace the model with your pen · Orbit to reach other faces')
+  }else draw()
+ },toast)
+}
+function modelAction(action,i,value){
+ if(session||draft||!doc)return
+ const models=doc.models||[],ref=models[i]
+ if(action==='import'){
+  if(models.length>=maxModels)return toast('Up to four models per sketch.')
+  $('meshFile').click();return
+ }
+ if(!ref)return
+ if(action==='place')return placeModel(i,ref)
+ if(action==='preview')return S.showModels(models.map((r,j)=>i===j?{...r,opacity:value}:r))
+ if(action==='delete'){
+  if(confirm('Remove '+ref.name+'? Traced strokes will stay.'))edit({models:models.filter((_,j)=>i!==j)})
+  return
+ }
+ if(action==='rename'){
+  const name=prompt('Model name',ref.name)?.trim().slice(0,80)
+  if(name)storeModel(i,{...ref,name})
+  return
+ }
+ if(action==='opacity')return storeModel(i,{...ref,opacity:value})
+ setTool('pen')
+ storeModel(i,{...ref,mode:action})
+ if(action==='trace')stage.close()
+}
+$('meshFile').onchange=async e=>{
+ const file=e.target.files[0],owner=item,existing=doc?.models,models=existing||[]
+ e.target.value=''
+ if(!file||!doc)return
+ try{
+  toast('Preparing mesh…',0)
+  const ref=await importMesh(file,maxFaces-models.reduce((n,r)=>n+r.mesh.faces,0))
+  if(owner!==item||!doc)return
+  if(session||draft||models.length>=maxModels||doc.models!==existing)return toast('Finish the current action and try importing again.')
+  placeModel(models.length,{...ref,matrix:modelFit(ref)})
+ }catch(err){toast(err.message,4500)}
+}
 function fit(ref){return fitted(ref,S.activeCamera(),S.view.target,S.worldPixel())}
 function storeImage(index,ref){
  const images=(doc.images||[]).map(r=>r.mode===ref.mode&&['trace','board'].includes(ref.mode)?{...r,mode:'view'}:r)
  images[index]=ref
- edit({images})
+ edit({images,...(ref.mode==='trace'&&doc.models?{models:untrace(doc.models)}:{})})
 }
 function placeImage(index,ref){
  stage.close();aids.hide();brushes.hide();setTool('pen')
@@ -399,14 +455,14 @@ $('bend').onclick=()=>startGuide('Bend')
 $('loft').onclick=()=>startGuide('Loft')
 $('shapes').onclick=()=>popup('shapes',primitiveItems)
 $('surface').onclick=()=>tracing()?stage.resources():popup('surface',[
- ['Import image',()=>imageAction('import')],
+ ['Import image',()=>imageAction('import')],['Import model',()=>modelAction('import')],
  ...(doc.guide?[['Save guide',keepGuide]]:[]),
  ...(doc.surfaces?.length?[['Saved guides ('+doc.surfaces.length+')',listGuides]]:[]),
  ['View-facing plane',()=>place('Plane')],['Draw a curved guide',()=>setTool('guide')],
  ['Bend',()=>startGuide('Bend')],['Loft',()=>startGuide('Loft')],...primitiveItems,['Free ink at view depth',closeGuide]])
 function place(kind){edit({guide:S.makeGuide(kind)});setTool('pen')}
 function closeGuide(){if(doc.guide)edit({guide:null});setTool('pen');toast('Free ink · strokes land at orbit depth')}
-$('close').onclick=()=>tracing()?imageAction('view',doc.images.indexOf(tracing())):closeGuide()
+$('close').onclick=()=>tracing()?.mesh?modelAction('view',doc.models.indexOf(tracing())):tracing()?imageAction('view',doc.images.indexOf(tracing())):closeGuide()
 $('home').onclick=rig.reset
 $('axis').onclick=()=>{S.snap();save()}
 $('grid').onclick=environment.grid
@@ -470,12 +526,27 @@ function sample(e){
  d.raw=p
  project(d,d.filtered)
 }
-function project(d,{x,y,pressure}){
+function project(d,p){
+ if(d.tool==='pen'&&tracing()?.mesh){
+  // Sample between pen events to catch narrow gaps and curved silhouettes.
+  const a=d.screen
+  d.screen=p
+  if(a){
+   const count=Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)/2)
+   for(let i=1;i<count;i++){
+    const t=i/count
+    projectPoint(d,{x:a.x+(p.x-a.x)*t,y:a.y+(p.y-a.y)*t,pressure:a.pressure+(p.pressure-a.pressure)*t},true)
+   }
+  }
+  projectPoint(d,p,true)
+ }else projectPoint(d,p,false)
+}
+function projectPoint(d,{x,y,pressure},mesh){
  const pt=d.tool==='guide'?S.onPlane(x,y):S.hit(x,y)
  if(!pt){d.last=null;return}
  const px=S.worldPixel()
  if(d.last&&d.last.distanceTo(pt)<px*(d.tool==='guide'?4:1.15))return
- if(!d.last||(d.tool!=='guide'&&d.last.distanceTo(pt)>px*100)){
+ if(!d.last||(d.tool!=='guide'&&d.last.distanceTo(pt)>px*(mesh?10:100))){
  d.part=d.tool==='guide'?{color:'#1595bf',p:[]}:stroke(brushes.get(),S.activeCamera().getWorldDirection(pt.clone()).negate().toArray());d.lines.push(d.part)
  }
  d.last=pt
@@ -537,7 +608,7 @@ function commit(){
  const a=points[0],b=points.at(-1)
  S.orbit(-105,Math.abs(a[1]-b[1])<.45?85:35);save();toast('Guide ready · Draw on the blue sheet');return
  }
- if(!d.lines.length){toast(tracing()?'Trace inside the image border':'Outside the guide · Draw on the blue area');return}
+ if(!d.lines.length){toast(tracing()?.mesh?'Draw on a model face':tracing()?'Trace inside the image border':'Outside the guide · Draw on the blue area');return}
  for(let {p,flow} of d.lines)if(p.length===4){p.push(p[0]+p[3]*.1,p[1],p[2],p[3]);if(flow)flow.push(flow[0])}
  for(const line of d.lines)line.group=doc.activeGroup
  edit({strokes:doc.strokes.concat(mirrored(d.lines))})

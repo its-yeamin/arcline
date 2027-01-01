@@ -40,7 +40,7 @@ function dragHandle(b,index,reorder){
   }
  }
 }
-export function stagePanel({environment,state,edit,activate,toast,pick,saveGuide,useGuide,hideBrush,imageAction}){
+export function stagePanel({environment,modelAction,state,edit,activate,toast,pick,saveGuide,useGuide,hideBrush,imageAction}){
  const panel=$('stagePanel'),rows=$('rows'),actions=$('groupActions'),tabs=[...$('stageTabs').children]
  const marked=new Set()
  let tab=0,last=null
@@ -72,19 +72,25 @@ export function stagePanel({environment,state,edit,activate,toast,pick,saveGuide
   rows.replaceChildren();actions.replaceChildren()
   tabs.forEach((b,i)=>b.classList.toggle('on',i===tab))
   $('newGroup').hidden=tab!==0
-  $('importImage').hidden=tab!==1
+  $('importMesh').hidden=$('importImage').hidden=tab!==1
+  $('importMesh').onclick=()=>modelAction('import')
   $('importImage').onclick=()=>imageAction('import')
   if(tab===1){
-   for(const [i,ref] of (doc.images||[]).entries()){
+   for(const model of [true,false]){
+   const items=model?doc.models:doc.images
+   for(const [i,ref] of (items||[]).entries()){
     const card=document.createElement('article')
     card.className='resource'
     const header=document.createElement('header'),thumb=new Image()
-    thumb.src=ref.data;thumb.alt=''
-    const run=(action,value)=>imageAction(action,i,value)
+    if(!model){thumb.src=ref.data;thumb.alt=''}
+    else card.classList.add('modelResource')
+    const run=(action,value)=>(model?modelAction:imageAction)(action,i,value)
     const name=button(ref.name,()=>run('rename'),'Rename '+ref.name)
-    header.append(thumb,name,button('',()=>run('delete'),'Remove '+ref.name,'trash'))
+    if(!model)header.append(thumb)
+    header.append(name,button('',()=>run('delete'),'Remove '+ref.name,'trash'))
     const modes=document.createElement('div')
     for(const [action,label] of [['trace','Trace'],['view','View'],['hidden','Hide'],['board','Board'],['place','Place']]){
+     if(model&&action==='board')continue
      const b=button(label,()=>run(action))
      b.classList.toggle('on',ref.mode===action)
      modes.append(b)
@@ -99,13 +105,14 @@ export function stagePanel({environment,state,edit,activate,toast,pick,saveGuide
     label.append('Opacity',slider,out)
     card.append(header,modes,label);rows.append(card)
    }
+   }
    if(doc.guide)rows.append(button('Save '+doc.guide.kind+' guide',saveGuide))
    for(const [i,g] of (doc.surfaces||[]).entries()){
     const row=document.createElement('div')
     row.append(button('Use '+(i+1)+' · '+g.kind,()=>useGuide(g)),button('',()=>edit({surfaces:doc.surfaces.filter(v=>v!==g)}),'Remove saved guide','trash'))
     rows.append(row)
    }
-   if(!doc.images?.length)rows.append('Add a photo with + Image to trace in 3D or pin to a board.')
+   if(!doc.images?.length&&!doc.models?.length)rows.append('Add a photo or a static OBJ or GLB to trace in 3D. Models use geometry and colors only.')
    rows.scrollTop=scroll
    return
   }

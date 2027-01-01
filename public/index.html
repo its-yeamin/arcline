@@ -113,10 +113,13 @@
  <small id="liqHint"></small>
 </aside>
 <aside id="imagePlacement" class="bar" hidden>
- <b>Place image</b><span id="imageTitle"></span>
+ <b id="placementTitle">Place image</b><span id="imageTitle"></span>
  <small>Use the transform pad to move, rotate or scale. Orbit to check depth.</small>
  <label for="imageAlpha">Opacity <output id="imagePercent"></output></label>
  <input id="imageAlpha" type="range" min="0" max="100">
+ <label id="meshUnits" hidden>Scale from file
+  <select id="meshScale"><option value="fit">Fit view</option><option value="1">Meters</option><option value="0.01">Centimeters</option><option value="0.001">Millimeters</option></select></label>
+ <small id="meshSize" hidden></small>
  <button id="fitImage">Face current view</button><button id="pinImage">Pin to board</button>
 </aside>
 <aside id="board" class="bar" hidden>
@@ -183,7 +186,7 @@
 </aside>
 <div id="camStats" class="bar" hidden></div>
 <aside class="bar" id="stagePanel" hidden aria-label="Stage">
- <div class="studioHead"><b>Stage</b><button id="importImage" hidden data-i="plus">Image</button><button id="newGroup" data-i="plus" title="Add group"></button><button id="closeStage" data-i="x" title="Close Stage"></button></div>
+ <div class="studioHead"><b>Stage</b><button id="importMesh" hidden data-i="plus">Model</button><button id="importImage" hidden data-i="plus">Image</button><button id="newGroup" data-i="plus" title="Add group"></button><button id="closeStage" data-i="x" title="Close Stage"></button></div>
  <nav id="stageTabs"><button>Groups</button><button>Resources</button><button>Environment</button></nav>
  <div id="rows"></div>
  <div id="groupActions"></div>
@@ -192,6 +195,7 @@
 <div class="help"><span id="lens">Perspective</span><button id="info" title="Controls and shortcuts">?</button></div>
 </div>
 <section id="menu" hidden></section><div id="toast" role="status">Opening library…</div>
+<input hidden type="file" id="meshFile" accept=".obj,.glb,model/obj,model/gltf-binary" aria-label="Choose OBJ or GLB">
 <input hidden type="file" id="photoFile" accept="image/png,image/jpeg,image/webp" aria-label="Choose a reference image">
 <input hidden type="file" id="backup" aria-label="Choose an Arcline project">
 <dialog id="modelExport" aria-labelledby="modelTitle">
@@ -229,7 +233,7 @@
    <label id="customRow" hidden>Pixels<input id="exportCustom" type="number" inputmode="numeric" min="64" max="4096" value="3000"></label>
    <label>Background<select id="exportBackground"><option value="studio">Scene background</option><option value="transparent">Transparent</option><option value="solid">Solid color</option></select></label>
    <label id="solidRow" hidden>Color<input type="color" value="#ffffff" id="exportColor"></label>
-   <label id="planeRow"><input type="checkbox" id="exportPlanes"> Include visible 3D images</label>
+   <label id="planeRow"><input type="checkbox" id="exportPlanes"> Include visible images and models</label>
   </fieldset>
  </div>
  <footer><span id="exportStatus" role="status"></span><button id="saveImage">Download PNG</button></footer>
@@ -240,6 +244,7 @@
 <p>With Finger draw off, hold one finger on ink or the floor to pin. Double-tap one finger to snap. Drag three fingers up for a wider lens, down for a longer one. Double-tap three fingers to change projection.</p>
 <p><strong>Export 3D model</strong><br>Tap the project name → Export 3D model. Choose GLB for vertex colors, transparency and materials. For OBJ with materials, unzip the ZIP and keep model.obj beside model.mtl. Only visible Stage groups export. Use Solo to export a single group. Cutout strokes can be exported as solid meshes for manual subtraction.</p>
 <p><strong>Export image</strong><br>Frame your drawing, tap the project name and choose Export image. Current view keeps your framing. Other ratios crop around the center. For a transparent background choose PNG. Enable visible 3D images only if you want to include reference planes. Use Export project for an editable backup.</p>
+<p><strong>Trace a 3D model</strong><br>Choose Stage → Resources → + Model. Import a static OBJ or GLB, then move, rotate or scale it with the pad. Done starts tracing the closest face. Orbit with a finger to reach other sides. Tap × to stop tracing. Hide or remove the model in Resources to see your ink alone. Strokes stay in place when you move a model.</p>
 <p><strong>Image references</strong><br>Open Stage → Resources → + Image. Choose a photo and use the pad to position it. Done activates tracing inside its edges. The bottom × stops tracing and restores the previous guide. In Resources, choose View, Hide or Board, or tap Place to adjust the plane. Image opacity is separate from pen opacity. Each sketch holds two images. Backups include both.</p>
 <p><strong>Drawing assists</strong><br>Tap Assist on the right. Try stabilization in the scratch area. Tap the percentage shortcut to toggle or drag vertically to adjust. Tap the active Pen again for correction. Draw a line, arc or loop, or hold still before dragging a circle. Pause at a line or arc’s end to adjust it before lifting. Correction also applies to profiles and Bend.</p>
 <p>Choose mirror axes in Assist. Shift+X toggles symmetry. Use the mirror button in Select to reflect existing strokes. Copies are independent after drawing.</p>

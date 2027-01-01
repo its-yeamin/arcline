@@ -62,7 +62,7 @@ export function exportImage(doc,name,toast){
   try{
    await shot.draw(preview,options)
    if(closed||version!==id)return
-   message(planes.checked?'Includes visible reference planes.':shot.hasInk?'':'No visible strokes to export.')
+   message(planes.checked?'Includes visible reference images and models.':shot.hasInk?'':'No visible strokes to export.')
    save.disabled=false
   }catch(err){if(!closed&&version===id)message(err.message,true)}
  }

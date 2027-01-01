@@ -1,3 +1,4 @@
+import {testMesh} from './test-mesh.mjs'
 import {testRestyle} from './test-restyle.mjs'
 import {testEnvironment} from './test-environment.mjs'
 import {testCamera} from './test-camera.mjs'
@@ -821,6 +822,7 @@ await page.waitForSelector('#imageExport',{state:'hidden'})
 assert.deepEqual(errors,[])
 console.log('PASS offline 4096 PNG, alpha, tile seams, clean selected ink, current view, ortho crop, reference opt-in, JPEG and cancel')
 await testEnvironment(page,restore,read,backup,openImage,pixels)
+await testMesh(page,restore,read,backup,openImage,pixels)
 }
 await testModel(page,restore,read)
 await testLiquify(page,restore,read)

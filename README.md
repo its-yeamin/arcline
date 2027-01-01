@@ -22,6 +22,16 @@ Tap **Camera** below the compass. Choose **Orbit**, **Pan**, **Zoom** or **Lens*
 - Use checkboxes or long-press a thumbnail for batch selection. Use ↑ and ↓ to reorder. Select one to rename it. Deletion requires confirmation and is permanent. Drawing undo leaves saved views intact.
 - Use the arrows to step, drag the timeline to scrub or tap **Play**. Choose ½×, 1× or 2× and Once, Loop or Swing. Projection switches halfway between unlike shots. Playback is an in-app preview. Export the project to back up the sequence.
 
+## Import a model and trace its surface
+
+1. Open **Stage → Resources → + Model** or choose **Import model** from the guide menu. Pick a local OBJ or GLB. The initial preview centers the model at the orbit target and fits its longest side to the view. If the file opens edge-on, orbit with one finger.
+2. Drag the pad to **Move**, **Rotate** or **Scale**. Select **All** under Scale to preserve proportions. To set physical scale, choose meters, centimeters or millimeters under Scale from file. This recenters at the world origin and resets transforms. **Reset and fit view** restores the starting fit. Use **Cancel** to discard placement.
+3. Tap **Done**. Draw with the S Pen while **Tracing model** is visible. The closest face of the active model receives each sample. Gaps and abrupt depth changes split the line. Orbit to reach the other side. Tap **×** to return to the previous drawing guide.
+4. Tap the model name in Resources to rename it. **Trace** switches the drawing target, **View** keeps a reference visible, **Hide** conceals it, and **Place** edits its transform. Opacity is independent of ink. At zero opacity the active mesh still accepts strokes. One image or model can be traced at once.
+5. Traced ink stays fixed in world space when the model moves or is removed. Export project includes all models, even hidden ones. Export image can include visible models and images. OBJ and GLB export include only the drawn strokes.
+
+**Import limits.** Each sketch can hold four models with 120,000 triangles combined. Input files and the complete project backup each have a 32 MiB limit. Static OBJ polygon faces and self-contained GLB 2.0 triangles, strips and fans are supported. Arcline bakes node placement and vertex or base colors into the trace mesh. It does not import OBJ material libraries, textures, animation, skinning, sparse accessors, instancing or compressed geometry. Bake and simplify complex models before importing. The importer runs locally with no external asset requests.
+
 ## Export a 3D model
 
 Open a sketch and tap its name → **Export 3D model**. Check the visible group, stroke and triangle totals. Stage visibility controls what exports. Use **Solo** for one group. Selection and camera cropping have no effect. Stroke geometry uses the world coordinates from the drawing with Y up. Export runs offline on the device.
@@ -41,7 +51,7 @@ Only visible ink is included. Hidden groups, zero-opacity strokes, guides, refer
 1. Orbit, pan and zoom to frame the drawing. Tap the project name at the top left and choose **Export image**. The preview uses the camera and projection from the moment you opened the dialog.
 2. Keep **Current view** for the full frame. Other ratios crop around the center without stretching the image. Choose a long edge up to 4096 pixels, or enter a custom size from 64 to 4096. The dialog shows the final width and height.
 3. Choose **PNG → Transparent** for a cutout with a real alpha channel. The checkerboard is preview-only. Transparent mode omits floor shadows, glow halos, fog, blur, grain and pixelation. **Scene background** uses the project backdrop and enabled effects. **Solid color** starts at white. JPEG uses an opaque background.
-4. Enable **Include visible 3D images** only if you want reference planes in the result. Floating boards, hidden groups, guides, grid, selection highlights and controls are omitted. Solo visibility applies.
+4. Enable **Include visible images and models** only if you want reference planes or meshes in the result. Floating boards, hidden groups, guides, grid, selection highlights and controls are omitted. Solo visibility applies.
 5. Tap **Download PNG** or **Download JPEG**. Check Downloads on your tablet. The app renders locally in tiles, including offline. If memory is limited, try 2048 px. Use **Export project** separately to keep an editable backup.
 
 ## Image references
@@ -92,7 +102,7 @@ Open the stack icon near Undo and Redo. Older sketches open in Group 1. Groups o
 - **Visibility** — tap the eye to hide or show. Hidden ink is excluded from selection, erasing, sampling, Loft and thumbnails. Show a hidden active group before drawing. Hold the eye or use Solo to isolate. Tap another name to switch solo, then End solo to restore prior visibility.
 - **Batch edits** — check rows or hold a name and tap more names. Duplicate creates copies at the top in the same 3D positions. Merge combines checked groups into one visible top group. Delete asks for confirmation. Without checks, actions target the active row. Undo and Redo include group edits.
 - **Move strokes** — sweep in Select mode or use Select ink on one or more groups. Tap the arrow beside the destination eye. A hidden destination conceals transferred ink. Close Stage to use the transform pad.
-- **Resources** manages images and lists saved guides and lets you save the current one. **Environment** controls lighting, effects and the backdrop.
+- **Resources** manages models and images and lists saved guides and lets you save the current one. **Environment** controls lighting, effects and the backdrop.
 - Sketches store up to 512 groups. Project backups include membership, row order, active group, visibility and solo. Use an updated Arcline installation to preserve groups when editing backups.
 
 ## Environment and rendering
@@ -160,7 +170,7 @@ Keyboard shortcuts include W or V for selection polarity, Ctrl+A for all visible
 
 Tap the project name at the upper left and choose **Export project**. Check Downloads for the **.arcline.json** file and copy it to another device or backup location. Export each drawing separately. On a new device, choose **Import project** from the same menu and select the file. The app validates it before adding a new editable project. Repeated names get a numbered suffix. Neither action requires an internet connection.
 
-The version 1 JSON file includes the name, stroke colors, world positions and radii, current guide, images, camera, environment and saved views. Undo history and tool preferences stay out of the file. Limits are 32 MiB, 300,000 stroke samples and 100,000 guide points. The file is unencrypted. Changes made after export require a new backup.
+The version 1 JSON file includes the name, stroke colors, world positions and radii, current guide, images, imported meshes, camera, environment and saved views. Undo history and tool preferences stay out of the file. Limits are 32 MiB, 300,000 stroke samples and 100,000 guide points. The file is unencrypted. Changes made after export require a new backup.
 
 Sketches stay in IndexedDB for the specific origin and browser profile. A new hostname, protocol or port opens a different library. Clearing site data or eviction can lose work. There is no automatic cloud sync or multi-tab conflict detection. Avoid editing the same sketch in multiple tabs.
 

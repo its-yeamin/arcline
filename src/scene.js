@@ -1,3 +1,4 @@
+import {modelLayer} from './mesh-layer.js'
 import {compositor} from './effects.js'
 import {defaults as baseWorld} from './world.js'
 import {decode,referenceLayer} from './reference.js'
@@ -11,6 +12,9 @@ const V=T.Vector3, scene=new T.Scene(),ray=new T.Raycaster(),Y=new V(0,1,0)
 const canvas=document.querySelector('#stage'),axis=document.querySelector('#axis')
 const references=referenceLayer(scene,render)
 export const showImages=references.sync
+const models=modelLayer(scene,render)
+export const showModels=models.sync
+ray.firstHitOnly=true
 let gpu
 try{gpu=new T.WebGLRenderer({canvas,alpha:true,antialias:true})}
 catch(error){document.querySelector('#toast').textContent='WebGL 2 is unavailable. Try Chrome with hardware acceleration enabled.';throw error}
@@ -217,6 +221,8 @@ export async function cover(data,width=480,heightPx=320){
  const style=data.environment||baseWorld
  const texture=style.background==='Photo'?new T.Texture(await decode(style.backdrop)):null
  if(texture){texture.colorSpace=T.SRGBColorSpace;texture.needsUpdate=true}
+ const resources=modelLayer(temp,()=>{})
+ resources.sync(data.models,-2)
  const {yaw,pitch,d,target,flat}=data.camera
  const aspect=width/heightPx,tan=halfHeight(data.camera,aspect),h=d*tan
  const cam=flat?new T.OrthographicCamera(-h*aspect,h*aspect,h,-h,.01,500):new T.PerspectiveCamera(T.MathUtils.radToDeg(2*Math.atan(tan)),aspect,.01,500)
@@ -238,7 +244,7 @@ export async function cover(data,width=480,heightPx=320){
  }finally{
   gpu.setViewport(0,0,innerWidth,innerHeight)
   mesh.geometry.dispose()
-  refs.sync();texture?.dispose()
+  refs.sync();resources.sync();texture?.dispose()
   redraw()
  }
 }
@@ -297,7 +303,11 @@ export function render(){
 function resize(){gpu.setPixelRatio(Math.min(2,devicePixelRatio));gpu.setSize(innerWidth,innerHeight,false);update()}
 window.addEventListener('resize',resize);resize()
 function cast(x,y){
- ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);return ray
+ ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera)
+ const d=ray.ray.direction,m=camera.matrixWorldInverse.elements
+ const cosine=-(m[2]*d.x+m[6]*d.y+m[10]*d.z)
+ ray.near=camera.near/cosine;ray.far=camera.far/cosine
+ return ray
 }
 export function onPlane(x,y){
  return cast(x,y).ray.intersectPlane(new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new V()),view.target),new V())
@@ -308,7 +318,7 @@ export function panZoom(x,y,nx,ny,factor){
  view.target.add(p.sub(onPlane(nx,ny)));update()
 }
 export function hit(x,y){
- const surface=references.target||sheet
+ const surface=models.target||references.target||sheet
  return surface?cast(x,y).intersectObject(surface,false)[0]?.point:onPlane(x,y)
 }
 export function worldPixel(){return 2*view.d*halfHeight(view,innerWidth/innerHeight)/innerHeight}
@@ -342,7 +352,7 @@ export function picker(strokes,ignoreGuide=false,position=false){
     const u=ax+dx*t,v=ay+dy*t,z=T.MathUtils.lerp(p[i-2],p[i+2],t)
     const d=Math.hypot(u-x,v-y)-T.MathUtils.lerp(p[i-1],p[i+3],t)
     if(z<camera.near||z>camera.far||d>0||d>score+.1||(Math.abs(d-score)<.1&&z>depth))continue
-    if((sheet||references.target)&&!ignoreGuide){
+    if((sheet||references.target||models.target)&&!ignoreGuide){
      const point=hit(u,v)
      if(point&&-point.applyMatrix4(camera.matrixWorldInverse).z+scale*2<z)continue
     }
@@ -379,7 +389,7 @@ export function frameInk(strokes){
 }
 export function beginErase(strokes,radius,vacuum){
  const epsilon=worldPixel()*2
- const shield=(sheet||references.target)?(x,y,z)=>{
+ const shield=(sheet||references.target||models.target)?(x,y,z)=>{
   const point=hit(x,y)
   return point&&-point.applyMatrix4(camera.matrixWorldInverse).z+epsilon<z
  }:null
@@ -446,11 +456,14 @@ export function imageScene(data){
  const style=data.environment||baseWorld,state=cameraState()
  const backdrop=outputPass.load(style.background==='Photo'?style.backdrop:null)
  temp.add(mesh)
+ const resources=modelLayer(temp,()=>{})
+ const objects=(data.models||[]).filter(m=>m.mode!=='hidden')
  const images=(data.images||[]).filter(r=>r.mode==='trace'||r.mode==='view')
  let loaded=false,disposed=false
  async function draw(output,{background,color,include},progress){
-  const show=include&&images.length>0
+  const show=include&&(images.length+objects.length)>0
   if(show!==loaded){
+   resources.sync(show?objects:[],-2)
    refs.sync(show?images:[],-2)
    loaded=show
   }
@@ -500,9 +513,9 @@ export function imageScene(data){
    if(progress&&++done<total)await progress(done/total)
   }
  }
- return {draw,aspect,hasInk:geo.index.count>0,planes:images.length,flat:cam.isOrthographicCamera,dispose(){
+ return {draw,aspect,hasInk:geo.index.count>0,planes:images.length+objects.length,flat:cam.isOrthographicCamera,dispose(){
   disposed=true
-  refs.sync()
+  refs.sync();resources.sync()
   if(ink?.geometry!==geo)geo.dispose()
   outputPass.load(null);outputPass.release()
  }}
