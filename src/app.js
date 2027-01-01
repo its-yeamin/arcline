@@ -1,3 +1,4 @@
+import {restyle} from './restyle.js'
 import {liquify} from './liquify.js'
 import {exportModel} from './export-model.js'
 import {exportImage} from './export-image.js'
@@ -73,7 +74,7 @@ function selectionUI(lines=selected){
  $('polarity').textContent=tool==='subtract'?'Deselect':'Select'
  $('select').classList.toggle('on',enabled)
  $('editor').classList.toggle('selecting',enabled)
- for(const id of ['clearPick','duplicate','removePick','reflect','liquify'])$(id).disabled=!lines.size
+ for(const id of ['clearPick','duplicate','removePick','reflect','liquify','restyle'])$(id).disabled=!lines.size
  controls.show(enabled?lines.size:0)
 }
 function choose(lines){
@@ -81,6 +82,17 @@ function choose(lines){
  stage.refresh()
  S.paint(ink,selected)
  selectionUI()
+}
+$('restyle').onclick=()=>{
+ if(!selected.size||session||draft||gesture)return
+ stage.close();aids.hide();brushes.hide();toast('')
+ session=restyle({selected,ink,presets:doc.presets,exit(changes,next){
+  session=null
+  if(changes.size){
+   edit({strokes:doc.strokes.map(s=>changes.get(s)||s)},next)
+   toast('Style applied · Tap Clear to see true colors')
+  }else choose(next)
+ }})
 }
 $('liquify').onclick=()=>{
  if(!selected.size||session||draft||gesture)return
@@ -569,13 +581,13 @@ canvas.onpointerdown=e=>{
  else gesture=touches.size===2?{pair:pair()}:{blocked:true}
  lastTap=null;return
  }
- if(!finger||session?.solid||rig.open())return navigation(x,y,id,true)
+ if(!finger||session?.solid||session?.styling||rig.open())return navigation(x,y,id,true)
  }else if(e.pointerType==='pen'){
  if(draft||gesture)cancel()
  touches.clear()
  }else if(e.button!==0||e.shiftKey){gesture={x,y,id,pan:e.button===1};return}
  if(draft)return
- if(rig.open())return navigation(x,y,id,false)
+ if(rig.open()||session?.styling)return navigation(x,y,id,false)
  if(session?.solid){gesture={x,y,id};return}
  if(session?.liquid){
   draft={type:e.pointerType,id,liquid:true}
@@ -675,6 +687,13 @@ canvas.onwheel=e=>{e.preventDefault();if(!draft&&!controls.busy()){
 window.addEventListener('blur',cancel)
 window.addEventListener('resize',()=>{menu.hidden=true;cancel()})
 window.onkeydown=e=>{
+ if(session?.styling){
+  if(e.key==='Escape')session.cancel()
+  else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&e.target.tagName!=='INPUT'){
+   e.preventDefault();session.step(e.shiftKey)
+  }
+  return
+ }
  if(!doc||$('intro').open||$('imageExport').open||$('modelExport').open||draft||(e.target.tagName==='INPUT'&&e.target!==diameter&&!session?.liquid))return
  const k=e.key.toLowerCase()
  if(rig.open()){

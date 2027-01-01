@@ -506,3 +506,37 @@ dialog::backdrop{background:#22354b55}
 #rows #envAlign,#rows #photoImport{background:var(--ink);color:white;margin-bottom:4px}
 .customWorld :is(.status,.help){background:#fffffff0;border-radius:13px;padding:0 10px}
 #stagePanel:has(.environment){background:white}
+
+/* Restyle uses the drawing itself as the preview. */
+.restyling :is(.project,.tools,.actions,.bottom,#transform,#board,#right,.status,.help){display:none!important}
+#stylePanel{top:var(--gap);left:var(--gap);max-height:calc(100dvh - 2*var(--gap));width:min(342px,calc(100vw - 2*var(--gap)));padding:10px 14px;flex-direction:column;align-items:stretch;gap:7px;z-index:3;font-size:13px}
+#stylePanel .studioHead,#styleActions{flex:none}
+#stylePanel .studioHead span{margin-right:auto}
+#stylePanel :is(small,span){color:#56667a;font-size:12px}
+#stylePanel button{padding:0 6px;font-size:13px;height:40px}
+#styleBody{display:grid;grid-template-columns:100%;gap:7px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:8px 3px;border-block:1px solid #dfe6ee}
+#styleMatch,#inkSwatches,#styleActions,.styleLine{display:flex;align-items:center;gap:4px;justify-content:space-between}
+#styleMatch button,#styleActions button{flex:auto}
+#styleMatch button{background:#edf2f6}
+#stylePanel #styleApply{background:var(--ink);color:white}
+#styleCompare,#styleLocate{touch-action:none}
+#stylePanel #styleLocate.on{background:#d7f7e9;color:#107a51}
+.styleLine b{margin-right:auto}
+#stylePanel :is(input:not([type=range]),select){width:92px;min-width:0;height:36px;border-radius:9px;border:1px solid #dfe6ee;background:#f8fafc;padding:4px;text-align:center;color:inherit;font:inherit;user-select:text}
+#stylePanel select{width:63%}
+#stylePanel #inkColor{width:54px}
+#stylePanel .brushRange{grid-template-columns:91px 1fr 54px;font-weight:600;font-size:12px}
+#stylePanel .brushRange input{width:100%;min-width:0;margin:0;height:38px;accent-color:var(--accent)}
+#stylePanel input[type=number]{appearance:textfield}
+#stylePanel input::-webkit-inner-spin-button{-webkit-appearance:none}
+#inkSwatches button{min-width:0;flex:1}
+#inkSwatches i{width:25px;height:25px;border:1px solid #23395122;border-radius:50%}
+#inkProfiles,#inkMaterials{display:grid;gap:5px;grid-template-columns:repeat(3,1fr)}
+#inkMaterials{grid-template-columns:repeat(2,1fr)}
+#inkProfiles button,#inkMaterials button{border:1px solid #dfe6ee}
+#stylePanel #inkProfiles button{height:50px;flex-direction:column;gap:0}
+#inkProfiles svg{width:46px}
+#stylePanel button.on{border-color:#f59b83}
+@media(max-width:1020px){#selection #duplicate span{display:none}.selecting .help span,.selecting .status{display:none}}
+@media(max-width:820px){#selection #liquify span{display:none}}
+@media(max-width:520px){.selecting #selection{gap:0}.selecting .bottom{max-width:99vw}.selecting #selection button{padding:0 3px;min-width:33px}}

@@ -74,11 +74,32 @@
  <button id="liqApply" data-i="check" title="Apply Liquify"><span>Apply</span></button>
 </div>
 <div id="selection" hidden>
+ <button id="restyle" data-i="brush" title="Restyle selected strokes"><span>Restyle</span></button>
  <button id="liquify" data-i="liquify" title="Liquify"><span>Liquify</span></button>
  <button id="pickAll">All</button><button id="clearPick">Clear</button><em></em>
  <button id="duplicate" data-i="copy" title="Duplicate"><span>Duplicate</span></button>
  <button id="reflect" title="Mirror selected strokes" data-i="mirror" hidden></button><button id="removePick" data-i="trash" title="Delete selected strokes"></button>
 </div></div>
+<aside class="bar" id="stylePanel" hidden aria-label="Restyle strokes">
+ <div class="studioHead"><b>Restyle</b><span id="styleCount"></span><button id="styleLocate" title="Hold to highlight selection" data-i="eye"></button><button id="styleUndo" title="Undo style change" data-i="undo"></button><button id="styleRedo" title="Redo style change" data-i="redo"></button></div>
+ <div id="styleBody">
+  <b>Extend selection by matching</b>
+  <div id="styleMatch"><button data-match="color">Color</button><button data-match="profile">Brush</button><button data-match="material">Material</button><button data-match="group">Group</button></div>
+  <small id="matchHint"></small>
+  <div class="styleLine"><b>Color</b><input type="color" id="inkColor" aria-label="Selected color"><input id="inkHex" maxlength="7" aria-label="Selected hex color"></div>
+  <div id="inkSwatches"></div>
+  <div id="styleRanges"></div>
+  <div class="styleLine"><b>Brush</b><span id="styleProfile"></span></div>
+  <div id="inkProfiles"></div>
+  <div class="styleLine"><b>Material</b><span id="styleMaterial"></span></div>
+  <div id="inkMaterials"></div>
+  <div id="inkGlow"></div>
+  <label class="styleLine" id="inkPatternRow">Pattern<select id="inkPattern"></select></label>
+  <label class="styleLine" id="inkPresetRow">Preset<select id="inkPreset"></select></label>
+  <small>Only edited properties change. Pressure variation stays intact.</small>
+ </div>
+ <div id="styleActions"><button id="styleCancel">Cancel</button><button id="styleCompare" title="Hold to compare styles">Compare</button><button id="styleApply" data-i="check">Apply</button></div>
+</aside>
 <div id="liqCursor" hidden><div id="liqCore"></div></div>
 <aside id="liqPanel" class="bar" hidden aria-label="Liquify">
  <b>Liquify</b><small id="liqCount"></small>
@@ -228,6 +249,7 @@
 <p>Shapes start at the world origin. Pick a cube, pyramid, sphere or open tube, adjust segments and use the transform pad to position it. Orbit with a finger to inspect the preview. Done replaces the current guide. Cancel keeps it. Existing ink stays in place.</p>
 <p>Tap the guide name at the bottom and choose Save guide to store it in this sketch. Use Add guide → Saved guides to bring it back.</p>
 <p><strong>Liquify</strong><br>Select ink and tap Liquify below. Push follows your drag, Pinch gathers points toward the center, and Comb smooths uneven strokes. Size sets the diameter on screen. Range sets the full-strength area. Drag the pen to preview. Hold Compare to see the original. Undo steps back one pass and Undo all resets the session. Transform switches to the pad. Apply saves the result and returns to Pen. × discards it.</p>
+<p><strong>Restyle</strong><br>Select ink and tap Restyle. Extend the selection to matching visible strokes before editing. Set a color, thickness, opacity, brush, material or preset. Mixed values stay different until you change them. Hold Compare to see the original. Apply keeps the strokes selected. Tap Clear to see the finished colors.</p>
 <p><strong>Select and transform</strong><br>Sweep the pen across strokes. Tap Select again to subtract. A guide shields ink behind it, so close the guide first to reach hidden strokes. All selects visible strokes. Duplicate places selected copies over the originals.</p>
 <p>Choose Move, Rotate or Scale and drag the lower-right pad. View follows the screen. X, Y and Z use world axes. Drag right or up to increase. Free rotates like a trackball. Snap locks view movement to one direction and rotation to 15° steps. Switch to Pen to finish.</p>
 <p><strong>Project library</strong><br>Tap a sketch to open it. Use its ••• menu to rename, duplicate, move, export or delete it. The house at the top left returns here.</p>

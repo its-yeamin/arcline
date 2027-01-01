@@ -138,6 +138,14 @@ Tap **Guide** in the top toolbar. Continue drawing freehand to create a curved s
 
 Tap the bottom guide name → **Save guide** to store the sheet and free the active slot. Choose **Add guide → Saved guides** to use or remove any of up to 12 saved surfaces per sketch. The active sheet and stored surfaces are included in new exports. Older projects still open. Use the updated app when restoring new guide types.
 
+## Restyle selected strokes
+
+1. Tap **Select** and sweep through strokes with the pen. Tap Select again to subtract, or use **All** for all visible groups. Tap **Restyle** in the bottom bar.
+2. Before editing, expand by **Color**, **Brush** (profile), **Material** or **Group**. Each adds visible strokes matching any selected value across the drawing, including ink behind a guide. Hold the eye to check the selection in green.
+3. Pick a swatch, enter a hex color, set width or opacity, or change the brush profile and material. Mixed values stay different until you edit that property. A saved preset applies its visual settings together. Your active drawing brush stays unchanged.
+4. Width uses the original brush's nominal pixel setting. Doubling it doubles the radius along the entire stroke, preserving pressure variation and existing transforms. For older drawings without brush metadata, Arcline estimates the starting width when Restyle opens. Opacity multiplies the recorded pressure flow.
+5. Drag on the canvas to orbit. Hold **Compare** for the original colors and shapes. Use the panel arrows to undo or redo a change, including a complete slider drag. **Cancel** restores the original selection and drawing. **Apply** saves the whole session as one drawing edit. Tap **Clear** to remove the green highlight and see the result.
+
 ## Select and transform strokes
 
 1. Choose **Select** and sweep the pen across strokes to add them. Tap Select again to subtract. Green shows the selection. Close a guide before selecting behind it, or use **All** for the whole drawing. Finger navigation stays active unless Finger draw is on.
