@@ -28,6 +28,35 @@ export function tubePositions(dest,offset,p,profile,normal,sides){
  wasm.tube(base,out,n,sides,profile,...normal)
  dest.set(new Float32Array(mem.buffer,out,n*sides*3),offset)
 }
+export function triangleCount(points,lines){
+ return points*sides*2-4*lines
+}
+export function simplifyStroke(s,strength){
+ const {p,flow,tone}=s,n=p.length/4
+ // Taper's shape is a function of sample index, so decimation distorts it.
+ if(n<3||!strength||s.brush?.profile==='Taper')return s
+ const mem=wasm.memory,extra=base+49*n-mem.buffer.byteLength
+ if(extra>0)mem.grow(Math.ceil(extra/65536))
+ const data=new Float64Array(mem.buffer,base,n*6)
+ for(let i=0;i<n;i++){
+  for(let k=0;k<4;k++)data[i*6+k]=p[i*4+k]
+  data[i*6+4]=flow?.[i]??1
+  data[i*6+5]=tone?.[i]??1
+ }
+ wasm.lighten(base,n,strength/100)
+ const keep=new Uint8Array(mem.buffer,base+48*n,n)
+ if(!keep.includes(0))return s
+ const copy={...s,p:[]}
+ if(flow)copy.flow=[]
+ if(tone)copy.tone=[]
+ for(let i=0;i<n;i++)if(keep[i]){
+  const j=i*4
+  copy.p.push(p[j],p[j+1],p[j+2],p[j+3])
+  if(flow)copy.flow.push(flow[i])
+  if(tone)copy.tone.push(tone[i])
+ }
+ return copy
+}
 export function tubeIndices(idx,k,v,n,sides){
  for(let i=0;i<n;i++)for(let j=0;j<sides;j++,v++){
   if(i<n-1){
@@ -39,19 +68,40 @@ export function tubeIndices(idx,k,v,n,sides){
  return k
 }
 function geometry(strokes){
+ // Allocate one final index buffer. Color, shadow and glow passes each
+ // write into their own range, without retaining a second mesh-sized buffer.
+ const passId=s=>s.brush?.material==='Cutout'?4:s.flow||s.brush?.opacity<100||s.brush?.profile==='Pencil'?1:0
+ const lengths=[0,0,0,0,0],offsets=[]
  let count=0
- for(let s of strokes)count+=s.p.length/4
- const pos=new Float32Array(count*sides*3),rgb=new Float32Array(pos.length),idx=new Uint32Array(count*sides*6)
+ for(const s of strokes){
+  const n=s.p.length/4,size=triangleCount(n,1)*3
+  count+=n
+  lengths[passId(s)]+=size
+  if(s.brush?.material==='Shaded')lengths[2]+=size
+  if(s.brush?.material==='Glow'&&s.brush.glow)lengths[3]+=size
+ }
+ const geo=new T.BufferGeometry()
+ let total=0
+ for(const pass of [0,2,1,3,4]){
+  offsets[pass]=total
+  if(lengths[pass])geo.addGroup(total,lengths[pass],pass)
+  total+=lengths[pass]
+ }
+ const pos=new Float32Array(count*sides*3),rgb=new Float32Array(pos.length),idx=new Uint32Array(total)
  const radial=new Float32Array(pos.length),surface=new Float32Array(count*sides*4),detail=new Uint8Array(surface.length)
- const batches=inkMaterials.map(()=>[])
- let v=0,k=0
+ let v=0
  for(const s of strokes){
   const {p,brush=defaults,normal=[0,0,1],flow}=s
-  const first=k,profile=profiles.indexOf(brush.profile),mode=materials.indexOf(brush.material)
+  const pass=passId(s),first=offsets[pass],profile=profiles.indexOf(brush.profile),mode=materials.indexOf(brush.material)
   const pattern=patterns.indexOf(brush.pattern)
   const n=p.length/4
   tubePositions(pos,v*3,p,profile,normal,sides)
-  k=tubeIndices(idx,k,v,n,sides)
+  const end=offsets[pass]=tubeIndices(idx,first,v,n,sides)
+  const extra=mode===1?2:mode===2&&brush.glow?3:0
+  if(extra){
+   idx.copyWithin(offsets[extra],first,end)
+   offsets[extra]+=end-first
+  }
   const shade=pigment(s)
   let c
   for(let i=0;i<n;i++)for(let j=0;j<sides;j++){
@@ -65,24 +115,12 @@ function geometry(strokes){
    detail[4*v+2]=profile===5?255:0;detail[4*v+3]=Math.round(brush.glow*2.55)
    v++
   }
-  const range=idx.subarray(first,k)
-  batches[mode===3?4:brush.opacity<100||flow||profile===5?1:0].push(range)
-  if(mode===1)batches[2].push(range)
-  if(mode===2&&brush.glow)batches[3].push(range)
  }
- const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(rgb,3))
  geo.setAttribute('radial',new T.BufferAttribute(radial,3))
  geo.setAttribute('surface',new T.BufferAttribute(surface,4))
  geo.setAttribute('detail',new T.BufferAttribute(detail,4,true))
- const indices=new Uint32Array(batches.reduce((n,parts)=>parts.reduce((m,p)=>m+p.length,n),0))
- let offset=0
- for(const pass of [0,2,1,3,4]){
-  const start=offset
-  for(const part of batches[pass]){indices.set(part,offset);offset+=part.length}
-  if(offset>start)geo.addGroup(start,offset-start,pass)
- }
- geo.setIndex(new T.BufferAttribute(indices,1));return geo
+ geo.setIndex(new T.BufferAttribute(idx,1));return geo
 }
 let ink,draft,sheet,highlight,painted
 function tint(s){

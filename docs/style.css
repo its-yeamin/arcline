@@ -588,3 +588,25 @@ dialog::backdrop{background:#22354b55}
 .surfaceRow{display:grid;grid-template-columns:1fr 1fr 42px 42px;gap:2px;border-top:1px solid #8794a733;padding:5px 0}
 #rows .surfaceRow button{min-width:0;font-size:12px;padding:0 3px}
 #rows .surfaceRow button:first-child{grid-column:span 2;display:block;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+#editor.lightening :is(.rail,#eraseTools){display:none!important}
+#lightPanel{top:var(--gap);left:var(--gap);width:min(310px,calc(100vw - 2*var(--gap)));max-height:calc(100dvh - 2*var(--gap));padding:12px 15px;flex-direction:column;align-items:stretch;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+#lightPanel :is(header,footer,label){display:flex;align-items:center;justify-content:space-between}
+#lightPanel button{font-size:13px}
+#lightPanel>header{border-bottom:1px solid #e0e7ed}
+#lightBody,#lightGroups{overflow:auto;overscroll-behavior:contain}
+#lightGroups{max-height:clamp(84px,21dvh,220px);margin-bottom:14px}
+#lightGroups label{justify-content:start;gap:10px;overflow-wrap:anywhere;min-height:42px}
+#lightGroups label:has(:disabled){opacity:.5}
+#lightPanel input{accent-color:var(--accent)}
+#lightGroups input{width:19px;height:19px;flex:none}
+#lightAmount{width:100%;margin:0;height:40px}
+#lightStats{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;padding:12px 9px;border-radius:12px;background:#eff4f8;text-align:right;font-size:12px}
+#lightStats :nth-child(3n+1){text-align:left}
+#lightPanel :is(span,small){color:#53677d}
+#lightDelta{font-weight:600;color:#107a51;margin:10px 0 4px}
+#lightPanel footer{gap:8px}
+#lightPanel footer button{flex:1}
+#lightCopy,#lightCompare{background:#edf2f7}
+#lightCompare{touch-action:none}
+#lightCompare.on{background:#ffede7}
+#lightApply{background:var(--ink);color:white}

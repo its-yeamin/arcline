@@ -10,6 +10,16 @@ Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house 
 - Choose **New folder** and move projects into it, or open a folder before creating or importing a project. Folders are one level deep. Deleting a folder keeps all its drawings in All projects.
 - Search by name in the current view, sort by name or last modification, or choose **Recent** for the last twelve projects. Backups cover one sketch each. Folder membership is local.
 
+## Lighten strokes
+
+Open **••• → Lighten** on a project card, or tap the drawing name → **Lighten**. To start with specific groups, check their rows in **Stage → Groups** and tap **Lighten**. With no checks, Stage starts with the active group. The project menu starts with all visible groups. Hidden, empty and excluded solo groups are unavailable.
+
+1. Choose groups and adjust **Simplification**. Start at 35%. Zero keeps every point. Strength controls error tolerance, so the percentage of points saved depends on your strokes.
+2. Check point and triangle counts for those groups. Orbit or zoom, then hold **Compare** to see the original from the same view. Release for the simplified preview. Stronger settings can flatten curves or change shading and pressure detail.
+3. **Save copy** opens a separate project in the same folder and keeps the original ink. **Apply** updates this project as one undoable edit. **Cancel** discards the preview.
+
+A WebAssembly pass preserves endpoints and exact XYZ centerline bounds, tests deviation relative to stroke radius, and checks width, opacity and pressure color before dropping samples. Taper strokes keep every sample because their profile depends on the sample index. Triangle counts describe the eight-sided ink geometry before additional rendering passes. Imported models and guides stay unchanged. Counts do not predict frame rate or backup size.
+
 ## Camera and saved views
 
 Tap **Camera** below the compass. Choose **Orbit**, **Pan**, **Zoom** or **Lens** and drag on the canvas with the S Pen, a finger or a mouse. Drag up to approach or widen the lens and down to retreat or narrow it. Close Camera with × to resume drawing.

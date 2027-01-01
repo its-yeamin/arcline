@@ -1,4 +1,5 @@
 import {magnify,hideLens} from './color.js'
+import {lighten} from './lighten.js'
 import {restyle} from './restyle.js'
 import {importMesh,maxModels,maxFaces} from './import-mesh.js'
 import {fitModel} from './mesh-layer.js'
@@ -54,7 +55,7 @@ const showBoard=board(imageAction,color=>{
 const environment=worldPanel({state:()=>({doc,item}),toast,
  store(environment,commit){doc={...doc,environment};if(commit)save()}
 })
-const stage=stagePanel({environment,modelAction,
+const stage=stagePanel({environment,modelAction,startLighten,
  imageAction,
  state:()=>({doc,selected}),toast,edit,
  activate(change){doc={...doc,...change};draw();save()},
@@ -96,6 +97,27 @@ function choose(lines){
  stage.refresh()
  S.paint(ink,selected)
  selectionUI()
+}
+function startLighten(ids){
+ if(session||draft||gesture)return
+ if(!ink.some(s=>!ids||ids.has(s.group)))return toast('Choose a visible group with ink')
+ stage.close();aids.hide();brushes.hide();setTool('pen');toast('')
+ session=lighten({doc,ink,ids,toast,
+  saveCopy:db?async strokes=>{
+   const data={...doc,strokes,camera:S.cameraState()}
+   const info=await create(db,current+' · Light',data,item.folder)
+   return {info,data}
+  }:null,
+  exit(result){
+   session=null
+   if(result?.saved){
+    const {info,data}=result.saved
+    enter(info,data);toast('Opened copy · '+info.name)
+   }else if(result?.strokes){
+    edit(result);toast('Lightened · Undo to restore')
+   }else draw()
+  }
+ })
 }
 $('restyle').onclick=()=>{
  if(!selected.size||session||draft||gesture)return
@@ -219,7 +241,7 @@ document.addEventListener('pointerdown',e=>{
  if(!menu.contains(e.target))menu.hidden=true
 },true)
 $('files').onclick=()=>popup('files',[
- ['Project library',goHome],['＋ New sketch',newDoc],['Export image',()=>exportImage(doc,current,toast)],['Export 3D model',()=>exportModel(doc,current,toast)],['Export project',exportCurrent],['Import project',()=>$('backup').click()]
+ ['Project library',goHome],['＋ New sketch',newDoc],['Lighten',()=>startLighten()],['Export image',()=>exportImage(doc,current,toast)],['Export 3D model',()=>exportModel(doc,current,toast)],['Export project',exportCurrent],['Import project',()=>$('backup').click()]
 ])
 function exportCurrent(){
  try{
@@ -819,7 +841,7 @@ window.onkeydown=e=>{
  if(session?.styling){
   if(e.key==='Escape')session.cancel()
   else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&e.target.tagName!=='INPUT'){
-   e.preventDefault();session.step(e.shiftKey)
+   e.preventDefault();session.step?.(e.shiftKey)
   }
   return
  }
@@ -858,7 +880,7 @@ const example={strokes:racer(),guide:null,camera:S.cameraState()}
 try{
  db=await connect(example,()=>toast('Close other Arcline tabs to finish the library upgrade.',0))
  db.onversionchange=()=>{db.close();toast('Reload Arcline to update the library.',0)}
- lib=library(db,{open,start:newDoc,toast,popup})
+ lib=library(db,{open,start:newDoc,toast,popup,lighten:async key=>{await open(key);startLighten()}})
  lib.show()
 }catch(err){
  console.error(err);db=null

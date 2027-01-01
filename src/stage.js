@@ -40,7 +40,7 @@ function dragHandle(b,index,reorder){
   }
  }
 }
-export function stagePanel({environment,modelAction,state,edit,activate,toast,pick,editGuide,saveGuide,useGuide,hideBrush,imageAction}){
+export function stagePanel({environment,modelAction,startLighten,state,edit,activate,toast,pick,editGuide,saveGuide,useGuide,hideBrush,imageAction}){
  const panel=$('stagePanel'),rows=$('rows'),actions=$('groupActions'),tabs=[...$('stageTabs').children]
  const marked=new Set()
  let tab=0,last=null
@@ -249,6 +249,7 @@ export function stagePanel({environment,modelAction,state,edit,activate,toast,pi
   })
   action('↑',()=>reorder(idx,idx-1),!single||idx===0,'Move group up')
   action('↓',()=>reorder(idx,idx+1),!single||idx===groups.length-1,'Move group down')
+  action('Lighten',()=>startLighten(ids))
   action('Merge',()=>insert('merge'),single)
   action('',()=>insert('copy'),false,'Duplicate groups','copy')
   action('',remove,false,'Delete groups','trash')

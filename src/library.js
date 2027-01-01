@@ -10,7 +10,7 @@ function button(label,fn,cls=''){
  b.onclick=fn
  return b
 }
-export function library(db,{open,start,toast,popup}){
+export function library(db,{open,start,toast,popup,lighten}){
  let items=[],folders=[],folder='',recent=false,generation=0
  const modal=$('manage'),input=$('entry'),dest=$('destination')
  const fail=e=>toast(e.message,5000)
@@ -81,7 +81,7 @@ export function library(db,{open,start,toast,popup}){
     actions.push(['Duplicate',async()=>{
      try{const copy=await manage(db,item,'duplicate');$('query').value='';refresh().catch(fail);toast('Created '+copy)}
      catch(err){fail(err)}
-    }],['Move to folder',()=>ask(item,'move')],['Export project',async()=>{
+    }],['Lighten',()=>lighten(item.name).catch(fail)],['Move to folder',()=>ask(item,'move')],['Export project',async()=>{
      try{downloadProject(item.name,await read(db,'docs',item.name))}catch(err){fail(err)}
     }])
    }

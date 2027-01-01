@@ -89,6 +89,23 @@
  <button id="duplicate" data-i="copy" title="Duplicate"><span>Duplicate</span></button>
  <button id="reflect" title="Mirror selected strokes" data-i="mirror" hidden></button><button id="removePick" data-i="trash" title="Delete selected strokes"></button>
 </div></div>
+<aside class="bar" id="lightPanel" hidden aria-label="Lighten strokes">
+ <header><strong>Lighten</strong><button id="lightCancel">Cancel</button></header>
+ <div id="lightBody">
+  <header><b>Groups</b><button id="lightAll">All visible</button></header>
+  <div id="lightGroups"></div>
+  <label for="lightAmount">Simplification <output id="lightLevel"></output></label>
+  <input id="lightAmount" type="range" min="0" max="100" value="35">
+  <div id="lightStats" aria-live="polite">
+   <span>Selected ink</span><span>Before</span><span>After</span>
+   <span>Points</span><b id="lightBefore"></b><b id="lightAfter"></b>
+   <span>Triangles</span><b id="lightFrom"></b><b id="lightTo"></b>
+  </div>
+  <p id="lightDelta"></p><small id="lightNote"></small>
+ </div>
+ <button id="lightCompare">Hold to compare</button>
+ <footer><button id="lightCopy">Save copy</button><button id="lightApply">Apply</button></footer>
+</aside>
 <aside class="bar" id="stylePanel" hidden aria-label="Restyle strokes">
  <div class="studioHead"><b>Restyle</b><span id="styleCount"></span><button id="styleLocate" title="Hold to highlight selection" data-i="eye"></button><button id="styleUndo" title="Undo style change" data-i="undo"></button><button id="styleRedo" title="Redo style change" data-i="redo"></button></div>
  <div id="styleBody">
@@ -254,6 +271,7 @@
 <p>With Finger draw off, hold one finger on ink or the floor to pin. Double-tap one finger to snap. Drag three fingers up for a wider lens, down for a longer one. Double-tap three fingers to change projection.</p>
 <p><strong>Export 3D model</strong><br>Tap the project name → Export 3D model. Choose GLB for vertex colors, transparency and materials. For OBJ with materials, unzip the ZIP and keep model.obj beside model.mtl. Only visible Stage groups export. Use Solo to export a single group. Cutout strokes can be exported as solid meshes for manual subtraction.</p>
 <p><strong>Export image</strong><br>Frame your drawing, tap the project name and choose Export image. Current view keeps your framing. Other ratios crop around the center. For a transparent background choose PNG. Enable visible 3D images only if you want to include reference planes. Use Export project for an editable backup.</p>
+<p><strong>Lighten strokes</strong><br>Choose Lighten from a project menu or mark groups in Stage and tap Lighten. Adjust simplification, orbit and hold Compare to inspect the original. Apply supports Undo. Save copy keeps the original project. Hidden groups and Taper strokes are protected.</p>
 <p><strong>Trace a 3D model</strong><br>Choose Stage → Resources → + Model. Import a static OBJ or GLB, then move, rotate or scale it with the pad. Done starts tracing the closest face. Orbit with a finger to reach other sides. Tap × to stop tracing. Hide or remove the model in Resources to see your ink alone. Strokes stay in place when you move a model.</p>
 <p><strong>Image references</strong><br>Open Stage → Resources → + Image. Choose a photo and use the pad to position it. Done activates tracing inside its edges. The bottom × stops tracing and restores the previous guide. In Resources, choose View, Hide or Board, or tap Place to adjust the plane. Image opacity is separate from pen opacity. Each sketch holds two images. Backups include both.</p>
 <p><strong>Drawing assists</strong><br>Tap Assist on the right. Try stabilization in the scratch area. Tap the percentage shortcut to toggle or drag vertically to adjust. Tap the active Pen again for correction. Draw a line, arc or loop, or hold still before dragging a circle. Pause at a line or arc’s end to adjust it before lifting. Correction also applies to profiles and Bend.</p>

@@ -75,3 +75,66 @@ export function deform(base:usize,n:i32,mode:i32,x:f64,y:f64,dx:f64,dy:f64,
   }
   return changed;
 }
+
+// Six f64 channels per point (xyz, radius, flow, tone), followed by one keep
+// flag per point. Splitting within short spans bounds recursion and retains
+// intermediate handles for subsequent Liquify edits even on straight lines.
+function simplifySpan(base:usize, flags:usize, a:i32, b:i32, strength:f64):void {
+  if(b-a<2)return;
+  const left=base+48*a, right=base+48*b;
+  const dx=load<f64>(right)-load<f64>(left);
+  const dy=load<f64>(right+8)-load<f64>(left+8);
+  const dz=load<f64>(right+16)-load<f64>(left+16);
+  const len=dx*dx+dy*dy+dz*dz;
+  let worst:f64=1, split:i32=0, previous:f64=0;
+  for(let i=a+1;i<b;i++){
+    const p=base+48*i;
+    const x=load<f64>(p)-load<f64>(left);
+    const y=load<f64>(p+8)-load<f64>(left+8);
+    const z=load<f64>(p+16)-load<f64>(left+16);
+    const t=len>0?(dx*x+dy*y+dz*z)/len:f64(i-a)/f64(b-a);
+    if(t<previous||t>1){split=i;break;}
+    previous=t;
+    const u=x-dx*t,v=y-dy*t,w=z-dz*t;
+    const r=load<f64>(p+24);
+    const limit=r*strength*strength*.85;
+    let score=(u*u+v*v+w*w)/(limit*limit);
+    for(let k=24;k<=40;k+=8){
+      const diff=load<f64>(p+k)-((1-t)*load<f64>(left+k)+t*load<f64>(right+k));
+      const tolerance=strength*(k==24?r*.2:.08);
+      score=Math.max(score,diff*diff/(tolerance*tolerance));
+    }
+    if(score>worst){worst=score;split=i;}
+  }
+  if(split){
+    store<u8>(flags+split,1);
+    simplifySpan(base,flags,a,split,strength);
+    simplifySpan(base,flags,split,b,strength);
+  }
+}
+
+export function lighten(base:usize,n:i32,strength:f64):void {
+  const flags=base+48*n;
+  memory.fill(flags,0,n);
+  store<u8>(flags,1);
+  store<u8>(flags+n-1,1);
+  // Pin global extrema so that each centerline keeps its exact 3D bounds.
+  for(let k=0;k<24;k+=8){
+    let lo=0,hi=0;
+    for(let i=1;i<n;i++){
+      const v=load<f64>(base+48*i+k);
+      if(v<load<f64>(base+48*lo+k))lo=i;
+      if(v>load<f64>(base+48*hi+k))hi=i;
+    }
+    store<u8>(flags+lo,1);
+    store<u8>(flags+hi,1);
+  }
+  const span=2+i32(strength*30);
+  let start=0;
+  for(let i=1;i<n;i++){
+    if(i-start<span&&!load<u8>(flags+i))continue;
+    store<u8>(flags+i,1);
+    simplifySpan(base,flags,start,i,strength);
+    start=i;
+  }
+}
