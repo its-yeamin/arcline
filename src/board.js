@@ -1,5 +1,7 @@
+import {magnify,hideLens} from './color.js'
 const $=id=>document.getElementById(id)
-export function board(action,color,toast){
+export function board(action,color,toast,armed){
+ let sample
  const panel=$('board'),frame=$('boardFrame'),photo=$('boardPhoto'),alpha=$('boardAlpha'),picker=$('boardPick')
  const points=new Map()
  let index,source,locked=false,picking=false,zoom=1,x=0,y=0,last
@@ -51,24 +53,31 @@ export function board(action,color,toast){
   if(!a)return null
   return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,len:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}:a
  }
- frame.onpointerdown=e=>{
-  if(locked)return
-  if(picking){
+ function inspect(e){
    const r=photo.getBoundingClientRect()
    const scale=Math.min(r.width/photo.naturalWidth,r.height/photo.naturalHeight)
    const u=Math.floor((e.clientX-r.left-r.width/2)/scale+photo.naturalWidth/2)
    const v=Math.floor((e.clientY-r.top-r.height/2)/scale+photo.naturalHeight/2)
-   if(!(u>=0&&u<photo.naturalWidth&&v>=0&&v<photo.naturalHeight))return
+   sample.hex=null
+   if(!(u>=0&&u<photo.naturalWidth&&v>=0&&v<photo.naturalHeight)){hideLens();return}
    const c=document.createElement('canvas').getContext('2d')
    c.drawImage(photo,u,v,1,1,0,0,1,1)
    const rgb=c.getImageData(0,0,1,1).data.slice(0,3)
    const hex='#'+Array.from(rgb,n=>n.toString(16).padStart(2,'0')).join('')
-   color(hex);pick(false);toast('Sampled '+hex);return
+   sample.hex=hex
+   magnify(e.clientX,e.clientY,photo,u,v,hex,'Reference image')
+ }
+ frame.onpointerdown=e=>{
+  if(locked||sample)return
+  if(picking||armed()){
+   frame.setPointerCapture(e.pointerId)
+   sample={id:e.pointerId};inspect(e);return
   }
   frame.setPointerCapture(e.pointerId)
   points.set(e.pointerId,{x:e.clientX,y:e.clientY});last=gesture()
  }
  frame.onpointermove=e=>{
+  if(sample?.id===e.pointerId)return inspect(e)
   if(!points.has(e.pointerId))return
   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
   const next=gesture()
@@ -76,7 +85,14 @@ export function board(action,color,toast){
   if(next.len&&last.len)zoom=clamp(zoom*next.len/last.len,1,12)
   last=next;pose()
  }
- frame.onpointercancel=frame.onlostpointercapture=frame.onpointerup=e=>{points.delete(e.pointerId);last=gesture()}
+ frame.onpointercancel=frame.onlostpointercapture=frame.onpointerup=e=>{
+  if(sample?.id===e.pointerId){
+   const hex=sample.hex
+   sample=null;hideLens()
+   if(hex&&e.type==='pointerup'){color(hex);pick(false);toast('Sampled '+hex)}
+  }
+  points.delete(e.pointerId);last=gesture()
+ }
  frame.onwheel=e=>{if(!locked){e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.002),1,12);pose()}}
  frame.ondblclick=()=>{if(!locked){x=y=0;zoom=1;pose()}}
  window.addEventListener('resize',constrain)

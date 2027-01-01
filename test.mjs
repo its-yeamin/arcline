@@ -1,3 +1,4 @@
+import {testColor} from './test-color.mjs'
 import {testMesh} from './test-mesh.mjs'
 import {testRestyle} from './test-restyle.mjs'
 import {testEnvironment} from './test-environment.mjs'
@@ -828,6 +829,7 @@ await testModel(page,restore,read)
 await testLiquify(page,restore,read)
 await testCamera(page,restore,read,backup)
 await testRestyle(page,restore,read,backup)
+await testColor(page,restore,read,backup)
 assert.deepEqual(errors,[])
 // Simulate an existing installation without touching a real user profile.
 const legacy=await browser.newPage()

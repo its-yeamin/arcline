@@ -1,3 +1,4 @@
+import {wheel} from './color.js'
 import {defaults,profiles,materials,patterns,ranges} from './brush.js'
 import * as S from './scene.js'
 
@@ -30,6 +31,11 @@ export function restyle({selected,ink,presets=[],exit}){
  const panel=$('stylePanel'),pixel=S.worldPixel()
  const styles=new Map(ink.map(s=>[s,original(s,pixel)]))
  const rangesUI={},undo=[],redo=[]
+ $('restyleWheel').open=false
+ const paintWheel=wheel($('selectedWheel'),(color,commit)=>{
+  if(commit)update({color})
+  else{$('inkHex').value=color;$('inkColor').value=color;preview({color})}
+ })
  let targets=selected,patch={},pending=null,frame=0,compare=false,locate=false
  const value=(s,k)=>k==='group'?s.group:styles.get(s)[k]
  function mixed(k){
@@ -70,6 +76,7 @@ export function restyle({selected,ink,presets=[],exit}){
   $('inkHex').value=color?.toUpperCase()||''
   $('inkHex').placeholder='Mixed'
   $('inkColor').value=color||styles.get(targets.values().next().value).color
+  paintWheel($('inkColor').value)
   $('styleProfile').textContent=profile||'Mixed'
   $('styleMaterial').textContent=material||'Mixed'
   for(const [id,v] of [['inkProfiles',profile],['inkMaterials',material],['inkSwatches',color]]){
@@ -179,6 +186,7 @@ export function restyle({selected,ink,presets=[],exit}){
    el.onclick=el.oninput=el.onchange=el.onkeydown=el.oncontextmenu=null
    el.onpointercancel=el.onpointerdown=el.onlostpointercapture=null
   }
+  $('selectedWheel').replaceWith($('selectedWheel').cloneNode(false))
   panel.hidden=true;$('editor').classList.remove('restyling')
   const map=apply?changes(patch):new Map()
   exit(map,apply?new Set([...targets].map(s=>map.get(s)||s)):selected)

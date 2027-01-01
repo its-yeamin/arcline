@@ -54,7 +54,7 @@ export function stagePanel({environment,modelAction,state,edit,activate,toast,pi
   if(!panel.hidden)return close()
   hideBrush();panel.hidden=false;$('openStage').classList.add('on');refresh()
  }
- for(const id of ['brushes','size','alpha'])$(id).addEventListener('click',close)
+ for(const id of ['brushes','size','alpha','color'])$(id).addEventListener('click',close)
  tabs.forEach((b,i)=>b.onclick=()=>{tab=i;clear()})
  function toggle(id){
   last=null

@@ -1,3 +1,4 @@
+import {magnify,hideLens} from './color.js'
 import {restyle} from './restyle.js'
 import {importMesh,maxModels,maxFaces} from './import-mesh.js'
 import {fitModel} from './mesh-layer.js'
@@ -28,7 +29,13 @@ const $=id=>document.getElementById(id),canvas=$('stage'),menu=$('menu')
 let tool='pen',finger=false,current,doc,history=[],future=[],timer,db,saving=0
 let draft=null,touches=new Map(),gesture=null,lastTap=null,blockUntil=0
 let selected=new Set()
+let sampleKey='color'
+const sampling=()=>tool==='drop'||tool==='pixel'||tool==='inject'
 const brushes=studio({
+ sampleColor(mode,key){
+  sampleKey=key;stage.close();aids.hide();setTool(mode)
+  toast(mode==='pixel'?'Drag to sample a visible pixel · Lift to use':'Sample active group ink or a reference board · Lift to use',0)
+ },
  pen:()=>setTool('pen'),toast,
  persist(activeBrush,presets){
   doc={...doc,activeBrush,presets}
@@ -39,7 +46,10 @@ const selecting=()=>tool==='select'||tool==='subtract'
 let ink=[]
 const tracing=()=>doc?.models?.find(r=>r.mode==='trace')||doc?.images?.find(r=>r.mode==='trace')
 const untrace=items=>items.map(r=>r.mode==='trace'?{...r,mode:'view'}:r)
-const showBoard=board(imageAction,color=>brushes.color(color),toast)
+const showBoard=board(imageAction,color=>{
+ if(tool==='drop'||tool==='pixel')brushes.sampled(color,sampleKey)
+ else brushes.color(color)
+},toast,()=>tool==='drop'||tool==='pixel')
 const environment=worldPanel({state:()=>({doc,item}),toast,
  store(environment,commit){doc={...doc,environment};if(commit)save()}
 })
@@ -56,7 +66,7 @@ const rig=cameraPanel({state:()=>({doc,name:current,ink,selected}),save,toast,
  store(shots){doc={...doc,shots};save()},
  prepare(){stage.close();aids.hide();brushes.hide();cursor.hidden=true;toast('')}
 })
-for(const id of ['openStage','brushes','size','alpha'])$(id).addEventListener('click',aids.hide)
+for(const id of ['openStage','brushes','color','size','alpha'])$(id).addEventListener('click',aids.hide)
 $('reflect').onclick=()=>{
  const copies=reflections(selected,aids.mask)
  if(!copies.length)return toast('Selection lies on the mirror plane')
@@ -282,13 +292,14 @@ function setTool(t){
  if(session)return
  if(t!=='pen')brushes.hide()
  $('inject').classList.toggle('on',t==='inject')
+ $('color').classList.toggle('on',t==='drop'||t==='pixel')
  if(!['select','subtract'].includes(t)&&selected.size)choose(new Set())
  tool=t;for(let id of ['pen','guide','erase'])$(id).classList.toggle('on',id===t)
  selectionUI()
  if(t==='erase')aids.hide()
  else vacuum=false
  eraseUI()
- canvas.style.cursor=t==='erase'?'none':'crosshair'
+ canvas.style.cursor=t==='erase'?'none':sampling()?'copy':'crosshair'
  if(t==='guide')toast('Trace a profile to make a curved sheet',0);else toast('')
 }
 for(let t of ['pen','erase','guide'])$(t).onclick=()=>{
@@ -472,11 +483,12 @@ $('finger').onclick=()=>{$('finger').classList.toggle('on',finger=!finger);toast
 $('inject').onclick=()=>{
  const arm=tool!=='inject'
  setTool(arm?'inject':'pen')
- if(arm)toast('Touch a stroke to sample its brush',0)
+ if(arm)toast('Drag over active group ink to sample its brush',0)
 }
 $('info').onclick=()=>$('intro').showModal()
 $('dismiss').onclick=()=>$('intro').close()
 function cancel(){
+ hideLens()
  controls.cancel()
  session?.abort?.()
  cursor.hidden=true
@@ -487,7 +499,17 @@ function cancel(){
 function sample(e){
  const x=e.clientX,y=e.clientY,d=draft
  if(d.liquid){session.move(x,y);return}
- if(d.inject){d.source=d.inject(x,y)||d.source;return}
+ if(d.frame){
+  if(d.tool==='pixel'){
+   const rgb=d.frame.getContext('2d').getImageData(x,y,1,1).data
+   d.source={color:'#'+Array.from(rgb.slice(0,3),v=>v.toString(16).padStart(2,'0')).join('')}
+  }else d.source=d.inject(x,y)
+  const b=d.source?.stroke?.brush
+  magnify(x,y,d.frame,x,y,d.source?.color,!d.source?'Active group only':
+   d.tool==='inject'&&b?b.profile+' · '+b.width+' px · '+b.opacity+'% · '+b.pressure+' pressure · '+b.material:
+   d.tool==='pixel'?'Canvas pixel':d.tool==='inject'?'Round · Legacy ink':'Ink color')
+  return
+ }
  if(d.rails){
   const prev=d.prev||{x,y}
   const steps=Math.max(1,Math.ceil(Math.hypot(x-prev.x,y-prev.y)/6))
@@ -591,7 +613,13 @@ function commit(){
  clearTimeout(d.timer)
  if(d.raw&&aids.smooth&&!d.lock)project(d,d.raw)
  if(d.path)d.lines=shapeLines(d)??d.lines
- if(d.inject){if(d.source)brushes.sample(d.source);else toast('No stroke found · Tap ink or cancel with the pipette');return}
+ if(d.frame){
+  hideLens()
+  if(!d.source)toast('No ink here · Try another stroke in the active group')
+  else if(d.tool==='inject')brushes.sample(d.source.stroke)
+  else brushes.sampled(d.source.color,sampleKey)
+  return
+ }
  if(d.rails){session.add(d.hits);return}
  if(d.pick){choose(d.working);return}
  if(d.erase){
@@ -609,7 +637,7 @@ function commit(){
  S.orbit(-105,Math.abs(a[1]-b[1])<.45?85:35);save();toast('Guide ready · Draw on the blue sheet');return
  }
  if(!d.lines.length){toast(tracing()?.mesh?'Draw on a model face':tracing()?'Trace inside the image border':'Outside the guide · Draw on the blue area');return}
- for(let {p,flow} of d.lines)if(p.length===4){p.push(p[0]+p[3]*.1,p[1],p[2],p[3]);if(flow)flow.push(flow[0])}
+ for(let {p,flow,tone} of d.lines)if(p.length===4){p.push(p[0]+p[3]*.1,p[1],p[2],p[3]);if(flow)flow.push(flow[0]);if(tone)tone.push(tone[0])}
  for(const line of d.lines)line.group=doc.activeGroup
  edit({strokes:doc.strokes.concat(mirrored(d.lines))})
 }
@@ -643,6 +671,7 @@ canvas.onpointerdown=e=>{
  touches.set(id,{x,y})
  if(touches.size>=2){
  if(draft?.type==='touch'){
+  hideLens()
   if(draft.liquid)session.abort()
   else{S.preview([]);if(!session)choose(selected)}
   draft=null
@@ -652,7 +681,7 @@ canvas.onpointerdown=e=>{
  else gesture=touches.size===2?{pair:pair()}:{blocked:true}
  lastTap=null;return
  }
- if(!finger||session?.solid||session?.styling||rig.open())return navigation(x,y,id,true)
+ if((!finger&&!sampling())||session?.solid||session?.styling||rig.open())return navigation(x,y,id,true)
  }else if(e.pointerType==='pen'){
  if(draft||gesture)cancel()
  touches.clear()
@@ -669,7 +698,10 @@ canvas.onpointerdown=e=>{
  if(draft.tool==='pen'&&!shown(doc,doc.groups.find(g=>g.id===doc.activeGroup))){
   draft=null;toast('Active group hidden · Show it in Stage before drawing');return
  }
- if(draft.tool==='inject')draft.inject=S.picker(ink,true)
+ if(sampling()&&draft.tool===tool){
+  draft.frame=S.sampleFrame()
+  if(tool!=='pixel')draft.inject=S.picker(ink.filter(s=>s.group===doc.activeGroup),true,'sample')
+ }
  if(session?.isLoft){
   draft.rails=S.picker(ink,true);draft.hits=new Set()
  }
@@ -731,7 +763,7 @@ canvas.onpointerup=e=>{
  }
  if(draft?.id===id){
  if(draft.type==='pen')blockUntil=performance.now()+120
- if(draft.pick||draft.rails||draft.erase||draft.liquid)sample(e)
+ if(draft.frame||draft.pick||draft.rails||draft.erase||draft.liquid)sample(e)
  if(draft.lock)draft.tip={x:e.clientX,y:e.clientY,pressure:draft.tip.pressure}
  commit()
  }
@@ -776,7 +808,7 @@ window.onkeydown=e=>{
  }
  if(controls.busy()){if(k==='escape')controls.cancel();return}
  if(k==='escape'&&!$('stagePanel').hidden){stage.close();return}
- if(k==='escape'&&(!$('studio').hidden||tool==='inject')){brushes.hide();setTool('pen');return}
+ if(k==='escape'&&(!$('studio').hidden||sampling())){brushes.hide();setTool('pen');return}
  if(session?.liquid){
   if(k==='escape')session.cancel()
   else if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();session.step(e.shiftKey)}

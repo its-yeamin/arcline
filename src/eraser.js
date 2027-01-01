@@ -54,10 +54,12 @@ function fragments(stroke,cuts){
  function keep(a,b){
   if(b-a<1e-6)return
   const piece={...stroke,p:[]}
+  if(stroke.tone)piece.tone=[]
   if(flow)piece.flow=[]
   function append(t){
    const i=Math.floor(t),j=Math.min(i+1,p.length/4-1),f=t-i
    for(let k=0;k<4;k++)piece.p.push(p[i*4+k]*(1-f)+p[j*4+k]*f)
+   if(stroke.tone)piece.tone.push(stroke.tone[i]*(1-f)+stroke.tone[j]*f)
    if(flow)piece.flow.push(flow[i]*(1-f)+flow[j]*f)
   }
   append(a)

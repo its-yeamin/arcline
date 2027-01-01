@@ -1,6 +1,6 @@
 import {BufferGeometry,BufferAttribute,Color} from 'three'
 import {Zip,ZipDeflate} from 'three/addons/libs/fflate.module.js'
-import {profiles,defaults} from './brush.js'
+import {pigment,profiles,defaults} from './brush.js'
 import {visible} from './groups.js'
 import {tubePositions,tubeIndices} from './scene.js'
 
@@ -40,8 +40,10 @@ function mesh(part,sides,glb){
   tubePositions(pos,3*v,s.p,profiles.indexOf(b.profile),s.normal||[0,0,1],sides)
   k=tubeIndices(indices,k,v,n,sides)
   if(colors){
-   const c=new Color(s.color)
+   const shade=pigment(s)
+   let c
    for(let i=0;i<n;i++)for(let j=0;j<sides;j++,v++){
+    if(!j)c=shade(i)
     c.toArray(colors,4*v);colors[4*v+3]=s.flow?.[i]??1
    }
   }else v+=n*sides
@@ -170,8 +172,16 @@ function objWriter(bundle){
    text+='o '+(++groupId)+'_'+name.replace(/[^\p{L}\p{N}_.-]/gu,'_')+'\n'
   },
   add(part,{pos,normals,indices},sides){
-   const color=bundle?'':' '+rgb(part.color)
+   let color=bundle?'':' '+rgb(part.color)
+   let first=0,endVertex=0,lineIndex=0,shade
    for(let i=0;i<pos.length;i+=3){
+    if(!bundle&&i===endVertex){
+     const s=part.lines[lineIndex++]
+     first=i;endVertex+=s.p.length/4*sides*3
+     shade=s.tone?pigment(s):null
+     if(!shade)color=' '+rgb(s.color)
+    }
+    if(shade&&(i-first)%(3*sides)===0)color=' '+rgb(shade((i-first)/(3*sides)))
     text+='v '+pos[i]+' '+pos[i+1]+' '+pos[i+2]+color+'\n'
     text+='vn '+normals[i]+' '+normals[i+1]+' '+normals[i+2]+'\n'
     if(text.length>262144)flush()

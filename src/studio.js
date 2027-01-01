@@ -1,10 +1,11 @@
-import {defaults,profiles,materials,patterns,point,stroke,ranges} from './brush.js'
+import {wheel,quickColor} from './color.js'
+import {colorPressure,defaults,profiles,materials,patterns,point,stroke,ranges} from './brush.js'
 import {brushPreview,worldPixel} from './scene.js'
 
 const $=id=>document.getElementById(id)
 const hints={
  Shadeless:'Flat ink that keeps its color as you orbit.',
- Shaded:'A fixed light shapes the stroke and casts a shadow on the floor.',
+ Shaded:'Sunlight shapes the stroke. Adjust the lighting and shadows in Stage.',
  Glow:'A luminous core surrounded by a soft halo.',
  Cutout:'Reveals the background through ink behind this stroke. Previewed on a dark stripe.'
 }
@@ -14,9 +15,22 @@ const $button=(text,action)=>{
  b.textContent=text;b.type='button';b.onclick=action;return b
 }
 
-export function studio({persist,pen,toast}){
+export function studio({persist,pen,toast,sampleColor}){
  let current={...defaults},presets=[],queued=false,lastPressure='Size'
  const panel=$('studio'),inputs={}
+ let soft=false
+ const endpoint=()=>soft&&colorPressure(current)?'lightColor':'color'
+ const setColor=(color,commit=true)=>update({[endpoint()]:color},commit)
+ const paintWheel=wheel($('hueWheel'),setColor)
+ $('softEnd').onclick=()=>{soft=true;refresh()}
+ $('firmEnd').onclick=()=>{soft=false;refresh()}
+ $('editRamp').onclick=()=>{show('color');soft=true;refresh()}
+ $('inkDrop').onclick=()=>sampleColor('drop',endpoint())
+ $('screenDrop').onclick=()=>sampleColor('pixel',endpoint())
+ quickColor($('color'),()=>current[endpoint()]||'#ffffff',setColor,()=>{
+  if(!panel.hidden&&!$('hueWheel').parentElement.hidden)hide()
+  else show('color')
+ })
  function preview(){
   if(queued||panel.hidden)return
   queued=true
@@ -40,12 +54,21 @@ export function studio({persist,pen,toast}){
   $('alpha').textContent=b.opacity+'%'
   $('pressure').classList.toggle('on',b.pressure!=='Off')
   if(b.pressure!=='Off')lastPressure=b.pressure
-  $('picker').value=$('studioColor').value=b.color
-  $('color').style.setProperty('--color',b.color)
-  $('hex').value=b.color.toUpperCase()
+  if(!colorPressure(b))soft=false
+  const softColor=b.lightColor||'#ffffff',chosen=soft?softColor:b.color
+  $('studioColor').value=chosen
+  $('colorCaption').textContent=soft?'Light':'Color'
+  $('colorEnds').hidden=$('editRamp').hidden=!colorPressure(b)
+  $('softEnd').classList.toggle('on',soft);$('firmEnd').classList.toggle('on',!soft)
+  $('softEnd').style.setProperty('--end',softColor)
+  $('firmEnd').style.setProperty('--end',b.color)
+  $('editRamp').firstElementChild.style.background='linear-gradient(90deg,'+softColor+','+b.color+')'
+  paintWheel(chosen)
+  $('color').style.setProperty('--color',chosen)
+  $('hex').value=chosen.toUpperCase()
   $('dynamics').value=b.pressure
   $('texture').value=b.pattern
-  for(const el of $('colors').children)el.classList.toggle('selected',el.title===b.color)
+  for(const el of $('colors').children)el.classList.toggle('selected',el.title===chosen)
   for(const el of $('profiles').children)el.classList.toggle('on',el.dataset.profile===b.profile)
   for(const el of $('materials').children)el.classList.toggle('on',el.textContent===b.material)
   for(const [key,{slider,number}] of Object.entries(inputs))slider.value=number.value=b[key]
@@ -63,14 +86,14 @@ export function studio({persist,pen,toast}){
   if(commit)persist({...current},presets)
  }
  function show(which){
-  pen()
+  pen();soft=false
   panel.hidden=false
   $('brushes').classList.add('on')
   for(const b of $('brushTabs').children)b.classList.toggle('on',b.dataset.tab===which)
   for(const p of panel.querySelectorAll('[data-pane]'))p.hidden=p.dataset.pane!==which
   panel.scrollTop=0;refresh()
  }
- function hide(){panel.hidden=true;$('brushes').classList.remove('on')}
+ function hide(){panel.hidden=true;$('brushes').classList.remove('on');if(soft){soft=false;refresh()}}
  function range(parent,key,label){
   const [min,max]=ranges[key]
   const row=document.createElement('label')
@@ -113,19 +136,17 @@ export function studio({persist,pen,toast}){
   toast('Pressure · '+current.pressure)
  }
  $('closeBrush').onclick=hide
- $('resetBrush').onclick=()=>update(defaults)
+ $('resetBrush').onclick=()=>{current={};update(defaults)}
  for(const sw of ['#202e42','#f24930','#ffb42c','#1ca689','#317ce2','#9354d8','#ffffff']){
-  const b=$button('',()=>{pen();update({color:sw})})
+  const b=$button('',()=>{pen();setColor(sw)})
   b.append(document.createElement('span'));b.title=sw;b.style.setProperty('--sw',sw)
   $('colors').append(b)
  }
- for(const el of [$('picker'),$('studioColor')]){
-  el.oninput=e=>{pen();update({color:e.target.value},false)}
-  el.onchange=e=>update({color:e.target.value})
- }
+ $('studioColor').oninput=e=>setColor(e.target.value,false)
+ $('studioColor').onchange=e=>setColor(e.target.value)
  $('hex').onchange=e=>{
   const color=e.target.value.replace(/^#/,'')
-  if(/^[0-9a-f]{6}$/i.test(color))update({color:'#'+color.toLowerCase()})
+  if(/^[0-9a-f]{6}$/i.test(color))setColor('#'+color.toLowerCase())
   else refresh()
  }
  $('hex').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
@@ -134,7 +155,7 @@ export function studio({persist,pen,toast}){
   if(!presets.length)box.textContent='Save this brush to use again in this sketch.'
   presets.forEach(({name,brush},index)=>{
    const row=document.createElement('div')
-   const load=$button('',()=>{update(brush);show('brush')})
+   const load=$button('',()=>{current={};update(brush);show('brush')})
    load.title='Load '+name
    const chip=document.createElement('i');chip.style.background=brush.color
    const caption=document.createElement('span'),details=document.createElement('small')
@@ -161,11 +182,14 @@ export function studio({persist,pen,toast}){
    hide();current={...(data.activeBrush||defaults)};presets=data.presets||[]
    lastPressure='Size';$('presetName').value='';list();refresh()
   },
-  color(color){pen();update({color})},
+  color(color,key='color'){pen();update({[key]:color})},
+  sampled(color,key){
+   show('color');soft=key==='lightColor';setColor(color)
+  },
   sample(s){
    if(!s)return
    const width=Math.max(1,Math.min(100,Math.round(2*s.p[3]/worldPixel())))
-   pen();update(s.brush||{...defaults,color:s.color,width,pressure:'Off'})
+   pen();current={};update(s.brush||{...defaults,color:s.color,width,pressure:'Off'})
    toast('Sampled '+current.profile+' · '+current.material)
   }
  }

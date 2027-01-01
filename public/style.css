@@ -29,7 +29,6 @@ em{display:block;width:1px;height:22px;background:#dfe5eb;margin:0 5px}
 #color{position:relative}
 #color b{width:32px;height:32px;border-radius:50%;background:conic-gradient(#ff5144,#ffa500,#fce750,#41d983,#57caff,#8361ec,#ff5144);display:grid;place-items:center}
 #color b:after{content:'';width:20px;height:20px;border:2px solid white;border-radius:100%;background:var(--color)}
-#picker{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 #colors{display:flex}
 #colors button{padding:0;height:37px}
 #colors span{display:block;width:23px;height:23px;border-radius:50%;background:var(--sw);box-shadow:inset 0 0 0 1px #132a4114}
@@ -545,3 +544,30 @@ dialog::backdrop{background:#22354b55}
 #meshUnits #meshScale{max-width:100%;height:38px}
 #stagePanel :is(#importMesh,#importImage){font-size:13px;padding:0 6px;gap:3px}
 .modelResource header button:first-child:before{content:'3D';display:inline-block;font-size:11px;padding:3px 6px;background:#d9e3ed;border-radius:6px;margin-right:8px}
+
+/* Ink color and pen sampling */
+#studio{z-index:3}
+#color,#hueWheel,#selectedWheel{touch-action:none}
+#studio:has([data-pane=color]:not([hidden])){gap:6px}
+#studio:has([data-pane=color]:not([hidden])) .studioFoot{padding-top:6px}
+#studio:has([data-pane=color]:not([hidden])) #brushPreview{height:clamp(44px,calc(100dvh - 725px),74px);object-fit:contain}
+#studio:has([data-pane=color]:not([hidden])) #hueWheel{width:min(100%,clamp(164px,calc(100dvh - 510px),246px))}
+#hueWheel,#selectedWheel{width:min(100%,246px);height:auto;display:block;margin:4px auto;cursor:crosshair}
+#selectedWheel{width:min(100%,218px)}
+#restyleWheel summary{padding:9px 0;cursor:pointer;font-weight:600}
+#colorEnds,#pickTools,#editRamp{display:flex;align-items:center;gap:6px}
+#colorEnds button,#pickTools button,#editRamp{background:#edf2f6;font-size:13px;flex:1}
+#colorEnds button.on{background:#fff0eb;color:#dc4225;box-shadow:inset 0 0 0 1px #ffb6a2}
+#colorEnds button:before{content:'';background:var(--end);width:22px;height:22px;border-radius:50%;border:1px solid #14233230}
+#colorHint{display:block;color:#516379;font-size:12px;margin:6px 0}
+#editRamp{width:100%;margin-top:5px}
+#editRamp i{width:42%;height:18px;border-radius:7px;border:1px solid #14233220}
+#studio #dynamics{width:170px;font-size:12px}
+#brushTabs button{padding:0 3px}
+#sampleLens{position:fixed;z-index:20;width:166px;background:#1f2c40;color:white;border:2px solid white;padding:9px 10px 11px;text-align:center;border-radius:18px;pointer-events:none;box-shadow:0 4px 18px #17243836}
+#lensZoom{width:92px;height:92px;border-radius:50%;background:#edf2f5;border:2px solid white}
+#sampleLens div{display:flex;align-items:center;justify-content:center;gap:7px}
+#sampleChip{height:18px;width:18px;border:1px solid #fff9;border-radius:50%}
+#sampleDetails{display:block;line-height:1.45;color:#d7e1ef}
+#inject.on,#color.on{background:var(--ink);color:white}
+@media(max-height:700px){#hueWheel{width:196px}}

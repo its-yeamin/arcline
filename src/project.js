@@ -38,6 +38,10 @@ function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,acti
    requireValid(checkBrush(line.brush)&&color===line.brush.color&&vector(line.normal)&&Math.abs(Math.hypot(...line.normal)-1)<.001)
    copy.brush=settings(line.brush)
    copy.normal=line.normal
+   if(line.tone!==undefined){
+    requireValid(vector(line.tone,p.length/4)&&line.tone.every(t=>t>=0&&t<=1))
+    copy.tone=line.tone
+   }
    if(line.flow!==undefined){
     requireValid(vector(line.flow,p.length/4)&&line.flow.every(f=>f>=0&&f<=1))
     copy.flow=line.flow

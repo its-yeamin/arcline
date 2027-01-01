@@ -5,7 +5,7 @@ import {decode,referenceLayer} from './reference.js'
 import {eraser} from './eraser.js'
 import {visible} from './groups.js'
 import {geometryFor} from './surfaces.js'
-import {profiles,materials,patterns,defaults} from './brush.js'
+import {pigment,profiles,materials,patterns,defaults} from './brush.js'
 import {inkMaterials} from './ink.js'
 import * as T from 'three'
 const V=T.Vector3, scene=new T.Scene(),ray=new T.Raycaster(),Y=new V(0,1,0)
@@ -45,14 +45,17 @@ function geometry(strokes){
  const radial=new Float32Array(pos.length),surface=new Float32Array(count*sides*4),detail=new Uint8Array(surface.length)
  const batches=inkMaterials.map(()=>[])
  let v=0,k=0
- for(const {p,color,brush=defaults,normal=[0,0,1],flow} of strokes){
+ for(const s of strokes){
+  const {p,brush=defaults,normal=[0,0,1],flow}=s
   const first=k,profile=profiles.indexOf(brush.profile),mode=materials.indexOf(brush.material)
   const pattern=patterns.indexOf(brush.pattern)
   const n=p.length/4
   tubePositions(pos,v*3,p,profile,normal,sides)
   k=tubeIndices(idx,k,v,n,sides)
-  const c=new T.Color(color)
+  const shade=pigment(s)
+  let c
   for(let i=0;i<n;i++)for(let j=0;j<sides;j++){
+   if(!j)c=shade(i)
    c.toArray(rgb,v*3)
    if(mode===3)radial[3*v]=p[4*i+3]
    else for(let axis=0;axis<3;axis++)radial[3*v+axis]=pos[3*v+axis]-p[4*i+axis]
@@ -101,7 +104,7 @@ export function paint(strokes,selected){
  if(highlight)highlight.remove(bounds)
  const active=selected?.size>0
  ink=replace(ink,active?strokes.filter(s=>!selected.has(s)):strokes)
- highlight=replace(highlight,active?[...selected].map(s=>({...s,color:tint(s),brush:{...defaults,profile:s.brush?.profile||'Round'},flow:null})):[])
+ highlight=replace(highlight,active?[...selected].map(s=>({...s,color:tint(s),brush:{...defaults,profile:s.brush?.profile||'Round'},flow:null,tone:null})):[])
  if(highlight){
   highlight.geometry.computeBoundingBox()
   bounds.box.copy(highlight.geometry.boundingBox)
@@ -118,9 +121,11 @@ export function sweep(strokes,selected){
  const colors=ink.geometry.attributes.color
  let offset=0
  for(const s of strokes){
-  const c=selected.has(s)?tint(s):new T.Color(s.color)
-  const end=offset+s.p.length/4*sides
-  for(;offset<end;offset++)colors.setXYZ(offset,c.r,c.g,c.b)
+  const shade=pigment(s),green=selected.has(s)?tint(s):null
+  for(let i=0;i<s.p.length/4;i++){
+   const c=green||shade(i)
+   for(let j=0;j<sides;j++)colors.setXYZ(offset++,c.r,c.g,c.b)
+  }
  }
  colors.needsUpdate=true
  render()
@@ -153,6 +158,19 @@ export function environment(e=baseWorld){
  display.load(e.background==='Photo'?e.backdrop:null)?.catch(()=>{})
  if(e.background==='Studio'&&!(e.render&&(e.blur||e.grain||e.pixels)))display.release()
  render()
+}
+// Freeze one CSS-resolution frame per sampling gesture, including the studio
+// background, so moving the lens never repeatedly reads back the WebGL scene.
+export function sampleFrame(){
+ redraw()
+ const frame=document.createElement('canvas'),w=frame.width=innerWidth,h=frame.height=innerHeight
+ const ctx=frame.getContext('2d',{willReadFrequently:true})
+ ctx.save();ctx.translate(w*.48,h*.38);ctx.scale(w*.7354,h*.8768)
+ const gradient=ctx.createRadialGradient(0,0,0,0,0,1)
+ gradient.addColorStop(0,'#fbfcfd');gradient.addColorStop(.68,'#edf2f5');gradient.addColorStop(1,'#e0e8ef')
+ ctx.fillStyle=gradient;ctx.fillRect(-2,-2,4,4);ctx.restore()
+ ctx.drawImage(canvas,0,0,w,h)
+ return frame
 }
 export function sampleColor(x,y){
  redraw()
@@ -359,7 +377,8 @@ export function picker(strokes,ignoreGuide=false,position=false){
     best=stroke
     if(position){
      const f=view.flat?t:t*p[i-2]/((1-t)*p[i+2]+t*p[i-2])
-     best=new V().fromArray(stroke.p,i-4).lerp(new V().fromArray(stroke.p,i),f)
+     best=position==='sample'?{stroke,color:'#'+pigment(stroke)(i/4-1,f).getHexString()}:
+      new V().fromArray(stroke.p,i-4).lerp(new V().fromArray(stroke.p,i),f)
     }
     score=d;depth=z
    }

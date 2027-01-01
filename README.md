@@ -129,11 +129,24 @@ Open **Stage → Environment**. Changes belong to this drawing and travel with p
 
 Plain HTTP over Wi-Fi is for live testing. For installation and offline launch serve the contents of dist from a trusted HTTPS static host with correct application/wasm MIME type. All assets use relative paths. Open it online in Chrome, then choose Add to Home screen and Install if offered. After the first online load, close, disconnect and reopen. Alternatively, with Android platform tools and an authorized USB debugging connection run adb reverse tcp:4174 tcp:4174 and visit http://localhost:4174/ on the tablet while npm start is running on the PC. Remove the mapping with adb reverse --remove tcp:4174 when finished.
 
+## Color wheel and sampling
+
+- Tap the rainbow swatch or open **Brush studio → Color**. Move around the hue ring and drag in the square for saturation (left to right) and brightness (bottom to top). A six-digit hex entry and native color dialog are also available. Hold the rainbow swatch for a third of a second and drag to adjust saturation and brightness while keeping the hue.
+- **Ink color** takes the pigment under the tip from a visible stroke in the active group, including intermediate pressure colors. **Canvas pixel** takes the rendered color, including effects, images and the background. Both preserve your brush settings. Drag to inspect the magnifier and release to use the sample. Tap Pen to cancel.
+- Use the pipette on the reference board to inspect pixels in the original image, including while zoomed. The pipette on the left rail copies an entire active-group brush. Its magnifier shows the profile, width, opacity, pressure mode and material.
+- To recolor existing strokes, select them and open **Restyle → Color wheel**. This changes their firm color and preserves recorded pressure variation.
+
+### Pressure color
+
+Choose **Brush → Pen pressure → Color** to vary only pigment. **Size + opacity + color** varies all three. Tap **Pressure colors**, then edit **Light** and **Firm** separately. Light defaults to white. Increase Response to reach the firm color with less force. Try red and blue on a Shadeless round brush and press progressively harder. A mouse or finger uses the firm color.
+
+Color pressure is stored per point. Project backups, image exports, GLB and RGB vertex OBJ retain the variation. OBJ with MTL uses one firm color per stroke. Presets store both colors and the pressure mode.
+
 ## Brush studio
 
 Tap the brush at the top of the left rail. The live preview uses a simulated pressure ramp. Choose a color with the swatch or a six-digit hex value. The width and opacity buttons also open this panel. Draw beside it or close it with ×.
 
-- **Brush** offers Round, flattened Marker, angled Chisel, thin Ribbon, Taper and grainy Pencil. Width is 1–100 screen pixels at drawing time. The resulting stroke has real depth and scales with the scene. Opacity ranges from 0 to 100%. The nib on the rail switches pressure off or restores its last mode. Choose Size, Opacity or Both, then increase Response for a stronger mark at light pressure. Fingers and mice use fixed values.
+- **Brush** offers Round, flattened Marker, angled Chisel, thin Ribbon, Taper and grainy Pencil. Width is 1–100 screen pixels at drawing time. The resulting stroke has real depth and scales with the scene. Opacity ranges from 0 to 100%. The nib on the rail switches pressure off or restores its last mode. Choose Size, Opacity, Both, Color or Size + opacity + color, then increase Response for a stronger mark at light pressure. Fingers and mice use fixed values.
 - **Material** offers flat Shadeless ink, Shaded ink with adjustable sunlight and floor shadows, Glow with a soft halo and Cutout to reveal the background through ink behind the stroke. Shadeless and Shaded support Dots, Lines, Cross, Terrazzo and Stipple. Pattern intensity, angle and contrast are adjustable. Transparent overlaps use batched WebGL blending, so complex intersections may show ordering artifacts.
 - **Presets** saves up to 64 named brushes per sketch, including material and pen settings. Tap a preset to recall it. Removing one does not alter existing marks. Presets and brush settings travel with exported projects. They are separate from drawing undo history.
 - Tap the pipette at the bottom of the rail, then touch a stroke with the pen to sample its brush. A legacy stroke uses its stored color and an estimated round width. Tap the pipette again to cancel.

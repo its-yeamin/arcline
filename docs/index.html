@@ -35,19 +35,26 @@
  <input type="range" min="2" max="160" value="28" id="eraseSize" aria-label="Eraser diameter">
  <small id="eraseTip"></small>
 </div>
-<div class="bar rail"><button id="brushes" data-i="brush" title="Brush studio"></button><button id="color" title="Custom color"><input id="picker" type="color" value="#202e42"><b></b></button>
+<div class="bar rail"><button id="brushes" data-i="brush" title="Brush studio"></button><button id="color" title="Custom color"><b></b></button>
 <div id="colors"></div><em></em><button id="size" title="Brush width"><i id="dot"></i><small id="value"></small></button>
 <button id="alpha" title="Opacity">100%</button><button data-i="force" id="pressure" title="Pressure sensitivity"></button>
 <button id="inject" data-i="sample" title="Sample brush"></button></div>
 <aside class="bar" id="studio" hidden aria-label="Brush studio">
  <div class="studioHead"><b>Brush studio</b><button id="closeBrush" title="Close brush studio" data-i="x"></button></div>
  <canvas width="600" height="156" id="brushPreview" aria-label="Stroke preview"></canvas>
- <nav id="brushTabs"><button data-tab="brush">Brush</button><button data-tab="material">Material</button><button data-tab="presets">Presets</button></nav>
+ <nav id="brushTabs"><button data-tab="brush">Brush</button><button data-tab="color">Color</button><button data-tab="material">Material</button><button data-tab="presets">Presets</button></nav>
  <div data-pane="brush">
   <div id="profiles"></div>
   <div id="sizeRanges"></div>
-  <label class="studioRow">Pen pressure<select id="dynamics"><option>Off</option><option>Size</option><option>Opacity</option><option>Both</option></select></label>
+  <label class="studioRow">Pen pressure<select id="dynamics"><option>Off</option><option>Size</option><option>Opacity</option><option>Both</option><option value="Color">Color</option><option value="All">Size + opacity + color</option></select></label>
   <div id="responseRange"></div>
+  <button id="editRamp" hidden>Pressure colors <i></i></button>
+ </div>
+ <div data-pane="color" hidden>
+  <div id="colorEnds"><button id="softEnd">Light</button><button id="firmEnd">Firm</button></div>
+  <canvas id="hueWheel" width="512" height="512" aria-label="Hue ring and saturation brightness square"></canvas>
+  <div id="pickTools"><button id="inkDrop" data-i="sample">Ink color</button><button id="screenDrop">Canvas pixel</button></div>
+  <small id="colorHint">Drag the ring for hue and the square for saturation and brightness.</small>
  </div>
  <div data-pane="material" hidden>
   <div id="materials"></div>
@@ -60,8 +67,9 @@
   <form id="presetForm"><input id="presetName" maxlength="48" placeholder="Name this brush" aria-label="Preset name"><button title="Save preset" data-i="plus"></button></form>
   <div id="presets"></div>
  </div>
- <div class="studioFoot"><label>Color <input type="color" id="studioColor" aria-label="Brush color"></label><input id="hex" maxlength="7" aria-label="Hex color"><button id="resetBrush">Reset</button></div>
+ <div class="studioFoot"><label><span id="colorCaption">Color</span> <input type="color" id="studioColor" aria-label="Brush color"></label><input id="hex" maxlength="7" aria-label="Hex color"><button id="resetBrush">Reset</button></div>
 </aside>
+<aside id="sampleLens" hidden><canvas id="lensZoom" width="180" height="180"></canvas><div><i id="sampleChip"></i><b id="sampleHex"></b></div><small id="sampleDetails"></small></aside>
 <div id="right"><canvas width="180" height="180" id="axis" title="Snap to nearest view"></canvas>
 <div class="bar view"><button id="openCamera" data-i="camera" title="Camera">Camera</button><button id="aids" data-i="assist" title="Drawing assists">Assist</button><button id="smoothQuick" title="Toggle stabilization or drag vertically">0%</button><button id="home" data-i="frame" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
 <div class="bar bottom"><button id="finger" data-i="finger" title="Finger drawing">Finger draw</button><em></em><button id="surface" data-i="plane">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button>
@@ -88,6 +96,7 @@
   <small id="matchHint"></small>
   <div class="styleLine"><b>Color</b><input type="color" id="inkColor" aria-label="Selected color"><input id="inkHex" maxlength="7" aria-label="Selected hex color"></div>
   <div id="inkSwatches"></div>
+  <details id="restyleWheel"><summary>Color wheel</summary><canvas id="selectedWheel" width="512" height="512" aria-label="Selected ink color wheel"></canvas></details>
   <div id="styleRanges"></div>
   <div class="styleLine"><b>Brush</b><span id="styleProfile"></span></div>
   <div id="inkProfiles"></div>
@@ -249,6 +258,7 @@
 <p><strong>Drawing assists</strong><br>Tap Assist on the right. Try stabilization in the scratch area. Tap the percentage shortcut to toggle or drag vertically to adjust. Tap the active Pen again for correction. Draw a line, arc or loop, or hold still before dragging a circle. Pause at a line or arc’s end to adjust it before lifting. Correction also applies to profiles and Bend.</p>
 <p>Choose mirror axes in Assist. Shift+X toggles symmetry. Use the mirror button in Select to reflect existing strokes. Copies are independent after drawing.</p>
 <p><strong>Stage</strong><br>Tap the stack icon. Tap a group to draw there, + to insert above it, or double-tap its name to rename. Tap the eye to hide, hold it to isolate, then hold again to restore visibility. Drag the handle to reorder. Hold a name or check several rows to merge, copy or delete. Select strokes on the canvas and tap the arrow beside their destination.</p>
+<p><strong>Color and pressure</strong><br>Tap the rainbow swatch for the color wheel. Drag the ring for hue and the square for saturation and brightness. Hold the swatch and drag right or up to add saturation or brightness. Ink color samples pigment from the active group. Canvas pixel samples the rendered view. Drag and release to sample. The rail pipette copies a whole brush. In Brush → Pen pressure, choose Color or Size + opacity + color. Tap Pressure colors to edit Light and Firm.</p>
 <p><strong>Brush studio</strong><br>Tap the brush at the top of the left rail. Choose a profile, width, opacity and pen response. Material controls shading, glow, cutouts and patterns. Save named presets per project. Tap the pipette and touch a stroke to reuse its brush.</p>
 <p><strong>Advanced guides</strong><br>Tap Guide and choose a tool at the bottom. Bend an existing sheet by tracing an arc from the orange edge. Change direction or strength, then tap Done. Repeat for another bend. Loft connects two or more ink strokes picked in order. Adjust tension before applying.</p>
 <p>Shapes start at the world origin. Pick a cube, pyramid, sphere or open tube, adjust segments and use the transform pad to position it. Orbit with a finger to inspect the preview. Done replaces the current guide. Cancel keeps it. Existing ink stays in place.</p>

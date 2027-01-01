@@ -4,7 +4,7 @@ import {download} from './export-image.js'
 const $=id=>document.getElementById(id)
 const hints={
  glb:'One file with vertex colors, pressure opacity and unlit, shaded or emissive materials.',
- zip:'Extract both files together and open model.obj beside model.mtl. Pressure opacity is averaged per stroke.',
+ zip:'Extract both files together and open model.obj beside model.mtl. Each stroke uses its firm color and average pressure opacity.',
  obj:'One OBJ with RGB vertices. Requires a viewer with vertex color support. Choose ZIP for materials and opacity.'
 }
 export function exportModel(doc,name,toast){

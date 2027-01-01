@@ -46,17 +46,20 @@ function gesture(lines,available,x,y){
    const count=coords[j+2]&&coords[j-1]?Math.min(64,Math.ceil(length/gap),available-added+1):1
    if(count>1&&!result){
     result={...line,p:p.slice(0,i)}
+    if(line.tone)result.tone=line.tone.slice(0,i/4)
     if(flow)result.flow=flow.slice(0,i/4)
    }
    for(let k=1;k<count;k++){
     const u=k/count
     const f=u*coords[j-1]/((1-u)*coords[j+2]+u*coords[j-1])
     for(let a=0;a<4;a++)result.p.push(p[i+a-4]*(1-f)+p[i+a]*f)
+    if(line.tone)result.tone.push(line.tone[i/4-1]*(1-f)+line.tone[i/4]*f)
     if(flow)result.flow.push(flow[i/4-1]*(1-f)+flow[i/4]*f)
     added++
    }
    if(result){
     result.p.push(p[i],p[i+1],p[i+2],p[i+3])
+    if(line.tone)result.tone.push(line.tone[i/4])
     if(flow)result.flow.push(flow[i/4])
    }
   }
