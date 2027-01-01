@@ -187,8 +187,9 @@ export function cameraLight(){
  return {heading:Math.round(T.MathUtils.radToDeg(Math.atan2(Math.sin(view.yaw),Math.cos(view.yaw)))),altitude:Math.round(T.MathUtils.radToDeg(view.pitch))}
 }
 const ortho=new T.OrthographicCamera(-1,1,1,-1,.01,500),persp=new T.PerspectiveCamera(36,1,.01,500)
-let camera=persp,dirty=false,cameraListener
-export function onCameraChange(fn){cameraListener=fn}
+let camera=persp,dirty=false
+const cameraListeners=new Set()
+export function onCameraChange(fn){cameraListeners.add(fn)}
 export const view={yaw:0,pitch:0,d:10,target:new V(),flat:false}
 // Legacy cameras used a fixed vertical field of view. A specified lens
 // uses the guide's proposed 36 mm horizontal film width.
@@ -311,7 +312,7 @@ export function update(){
   marker.hidden=Math.abs(p.z)>1
   marker.style.left=(p.x+1)*50+'%';marker.style.top=(1-p.y)*50+'%'
  }
- cameraListener?.()
+ for(const listen of cameraListeners)listen()
  document.querySelector('#projection').classList.toggle('on',view.flat)
  axisWidget();render()
 }

@@ -169,6 +169,20 @@ Tap the bottom guide name → **Save guide** to store the sheet and free the act
 4. Width uses the original brush's nominal pixel setting. Doubling it doubles the radius along the entire stroke, preserving pressure variation and existing transforms. For older drawings without brush metadata, Arcline estimates the starting width when Restyle opens. Opacity multiplies the recorded pressure flow.
 5. Drag on the canvas to orbit. Hold **Compare** for the original colors and shapes. Use the panel arrows to undo or redo a change, including a complete slider drag. **Cancel** restores the original selection and drawing. **Apply** saves the whole session as one drawing edit. Tap **Clear** to remove the green highlight and see the result.
 
+## On-object 3D gizmo
+
+Select ink, then choose **Move**, **Rotate** or **Scale** on the lower-right panel. The gizmo sits at the center of the selection bounds. It also works while placing an image, model or primitive and in Liquify’s Transform mode. Close Stage to reveal the handles.
+
+| Mode | Red X, green Y and blue Z | Center handle |
+| --- | --- | --- |
+| Move | Drag an arrow along its projected world axis. | Drag the ball to move parallel to the screen. Snap holds the dominant direction. |
+| Rotate | Follow a ring around the pivot. Solid arcs face you and dashed arcs run behind. Snap rounds to 15° steps. | Drag the ball to spin freely. |
+| Scale | Drag a square outward to stretch one world axis or inward to compress it. | Drag right or up to scale uniformly, including ink thickness. |
+
+Orbit on empty canvas to change your angle. An arrow or scale grip pointing into the camera disappears when it becomes too short to use. Orbit to reveal it or choose that axis on the pad. When two arrows overlap, a minus sign marks the handle moved to the opposite side. On an edge-on ring, drag along its solid line.
+
+Release to commit a transform. Escape or an interrupted pointer cancels the current drag. Toggle **Gizmo** off when the handles cover ink you want to select. The pad remains available. Handles stay out of exports and thumbnails.
+
 ## Select and transform strokes
 
 1. Choose **Select** and sweep the pen across strokes to add them. Tap Select again to subtract. Green shows the selection. Close a guide before selecting behind it, or use **All** for the whole drawing. Finger navigation stays active unless Finger draw is on.
@@ -177,7 +191,7 @@ Tap the bottom guide name → **Save guide** to store the sheet and free the act
 4. Rotation and scaling use the center of the selected strokes’ combined bounds. Scale **All** changes the stroke radii as well as coordinates. Single-axis scaling stretches the centerlines while preserving brush width.
 5. **Duplicate** selects copies in place. Move them away to see the originals. The trash button deletes selected ink. Undo restores it. **Clear** deselects. Switch to Pen to resume drawing.
 
-Keyboard shortcuts include W or V for selection polarity, Ctrl+A for all visible strokes in selection mode, Shift+D for duplicate, Delete for removal and Escape to cancel a pad drag or clear selection. Selection highlights and handles are temporary. Saved projects, exports and thumbnails use the actual colors and geometry.
+Keyboard shortcuts include W or V for selection polarity, Ctrl+A for all visible strokes in selection mode, Shift+D for duplicate, Delete for removal and Escape to cancel a gizmo or pad drag or clear selection. Selection highlights and handles are temporary. Saved projects, exports and thumbnails use the actual colors and geometry.
 
 ## Back up and reopen a project
 

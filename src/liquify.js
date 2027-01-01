@@ -143,7 +143,7 @@ export function liquify({selected,ink,total,controls,exit}){
   $('liqCompare').classList.toggle('on',compare)
   $('liqSwitch').textContent=transform?'Liquify':'Transform'
   panel.hidden=transform
-  controls.show(transform?current.length:0)
+  controls.show(transform?current.length:0,transform&&!compare?current:null)
   if(transform){
    S.preview([]);S.paint(rest,new Set(compare?original:current))
   }else{

@@ -25,6 +25,7 @@
 </form></dialog>
 <div id="editor" hidden>
 <canvas id="stage" aria-label="3D drawing canvas"></canvas>
+<svg id="gizmo" aria-label="On-object transform handles" hidden></svg>
 <div class="bar project"><button id="backHome" data-i="home" title="Project library"></button><button id="files"><span id="name">Cloud Racer</span><i data-i="down"></i></button></div>
 <div class="bar tools"><button id="pen" data-i="pen">Pen</button><button id="guide" data-i="guide">Guide</button><button id="erase" data-i="erase">Erase</button><button id="select" data-i="select"><span id="polarity">Select</span></button></div>
 <div class="bar actions"><button id="undo" data-i="undo" title="Undo"></button><button id="redo" data-i="redo" title="Redo"></button><em></em><button id="openStage" data-i="layers" title="Stage"><span>Stage</span></button><button id="add" data-i="plus">New sketch</button></div>
@@ -145,7 +146,7 @@
  <input id="amount" type="range" min="0" max="100">
 </div>
 <div class="bar" id="transform" hidden>
- <div class="transformHead"><b id="count" aria-live="polite"></b><button id="snapEdit" title="Constrain movement and snap rotation to 15 degrees">Snap</button></div>
+ <div class="transformHead"><b id="count" aria-live="polite"></b><button id="toggleGizmo" title="Toggle on-object handles" aria-pressed="true" class="on">Gizmo</button><button id="snapEdit" title="Constrain movement and snap rotation to 15 degrees">Snap</button></div>
  <div id="modes">
   <button data-mode="Move" data-i="move">Move</button>
   <button data-mode="Rotate" data-i="rotate">Rotate</button>
@@ -266,6 +267,7 @@
 <p><strong>Liquify</strong><br>Select ink and tap Liquify below. Push follows your drag, Pinch gathers points toward the center, and Comb smooths uneven strokes. Size sets the diameter on screen. Range sets the full-strength area. Drag the pen to preview. Hold Compare to see the original. Undo steps back one pass and Undo all resets the session. Transform switches to the pad. Apply saves the result and returns to Pen. × discards it.</p>
 <p><strong>Restyle</strong><br>Select ink and tap Restyle. Extend the selection to matching visible strokes before editing. Set a color, thickness, opacity, brush, material or preset. Mixed values stay different until you change them. Hold Compare to see the original. Apply keeps the strokes selected. Tap Clear to see the finished colors.</p>
 <p><strong>Select and transform</strong><br>Sweep the pen across strokes. Tap Select again to subtract. A guide shields ink behind it, so close the guide first to reach hidden strokes. All selects visible strokes. Duplicate places selected copies over the originals.</p>
+<p><strong>3D gizmo</strong><br>Choose Move, Rotate or Scale. Drag a red X, green Y or blue Z arrow to move, a ring to rotate or a square to scale. The center moves in view, rotates freely or scales uniformly. Snap constrains center movement and rounds rotations to 15°. Orbit to reveal a head-on arrow, or use its axis on the pad. Toggle Gizmo to hide handles during selection.</p>
 <p>Choose Move, Rotate or Scale and drag the lower-right pad. View follows the screen. X, Y and Z use world axes. Drag right or up to increase. Free rotates like a trackball. Snap locks view movement to one direction and rotation to 15° steps. Switch to Pen to finish.</p>
 <p><strong>Project library</strong><br>Tap a sketch to open it. Use its ••• menu to rename, duplicate, move, export or delete it. The house at the top left returns here.</p>
 <p><strong>Start a sketch</strong><br>New sketch opens a flat sheet facing you. Draw with your S Pen or mouse. Turn on Finger draw to ink with one finger.</p>

@@ -88,7 +88,7 @@ function selectionUI(lines=selected){
  $('select').classList.toggle('on',enabled)
  $('editor').classList.toggle('selecting',enabled)
  for(const id of ['clearPick','duplicate','removePick','reflect','liquify','restyle'])$(id).disabled=!lines.size
- controls.show(enabled?lines.size:0)
+ controls.show(enabled?lines.size:0,enabled&&!draft?lines:null)
 }
 function choose(lines){
  selected=lines
@@ -214,7 +214,7 @@ function popup(anchor,items){
  menu.scrollTop=0
 }
 document.addEventListener('pointerdown',e=>{
- if(controls.busy()||(draft&&e.target!==canvas)){e.preventDefault();e.stopPropagation();return}
+ if(controls.busy()||(draft&&e.target!==canvas)||(gesture&&e.target.closest?.('#gizmo'))){e.preventDefault();e.stopPropagation();return}
  if(!menu.contains(e.target))menu.hidden=true
 },true)
 $('files').onclick=()=>popup('files',[

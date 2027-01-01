@@ -94,7 +94,7 @@ export function placement(ref,index,images,controls,show,fit,exit,toast){
   if(model)$('meshSize').textContent=ref.mesh.faces.toLocaleString()+' triangles · '+ref.mesh.size.toPrecision(4)+' source units. Choosing units resets placement at the origin.'
   const preview=images.slice()
   preview[index]={...ref,mode:'view',matrix:next.toArray(),opacity:+slider.value}
-  show(preview,index)
+  show(preview,index);controls.refresh()
  }
  $('fitImage').onclick=()=>{units.value='fit';matrix.fromArray(fit(ref));update()}
  $('pinImage').onclick=()=>end(true,'board')

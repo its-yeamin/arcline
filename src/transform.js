@@ -1,5 +1,6 @@
 import {Vector3,Matrix4,Box3,MathUtils} from 'three'
-import {activeCamera,transformPreview,worldPixel,view} from './scene.js'
+import {drawGizmo,gizmoDrag} from './gizmo.js'
+import {activeCamera,transformPreview,worldPixel,view,onCameraChange} from './scene.js'
 
 const $=id=>document.getElementById(id)
 const axes={X:new Vector3(1,0,0),Y:new Vector3(0,1,0),Z:new Vector3(0,0,1)}
@@ -64,9 +65,27 @@ function apply(lines,matrix,radius){
 export function controller({begin,finish,placement}){
  let mode='Move',dir='View',snap=false,drag=null
  const panel=$('transform'),pad=$('pad'),out=$('readout'),stick=$('stick')
+ const root=$('gizmo'),toggle=$('toggleGizmo')
+ let enabled=true,center=null,queued=false
+ function refresh(){
+  if(queued)return
+  queued=true
+  requestAnimationFrame(()=>{
+   queued=false
+   if(!enabled||panel.hidden){root.setAttribute('hidden','');return}
+   const pivot=drag?drag.frame.pivot.clone():center||placement()?.center
+   if(drag?.result)pivot?.applyMatrix4(drag.result.matrix)
+   drawGizmo(root,pivot,mode,drag?dir:null)
+  })
+ }
+ onCameraChange(refresh)
+ toggle.onclick=()=>{
+  enabled=!enabled;toggle.setAttribute('aria-pressed',String(enabled))
+  toggle.classList.toggle('on',enabled);refresh()
+ }
  function idle(){
   out.textContent=(dir==='View'&&mode==='Move')||dir==='Free'?'Drag in any direction':'Drag right or up to increase'
-  stick.style.transform=''
+  stick.style.transform='';refresh()
  }
  function controls(){
   for(const b of $('modes').children)b.classList.toggle('on',b.dataset.mode===mode)
@@ -89,14 +108,25 @@ export function controller({begin,finish,placement}){
   controls()
  }
  $('snapEdit').onclick=()=>{snap=!snap;controls()}
- pad.onpointerdown=e=>{
+ function start(e,handle){
   if(drag||e.button!==0)return
   const target=placement()
   const lines=target?[]:begin()
   if(!target&&!lines?.size)return
-  pad.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,lines,target,frame:frame(lines,target?.center)}
+  const basis=frame(lines,target?.center)
+  if(handle){
+   dir=handle;controls()
+   root.setPointerCapture(e.pointerId)
+  }else pad.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,lines,target,frame:basis,
+   map:handle?gizmoDrag(basis.pivot,mode,handle,e):null}
+  refresh()
   pad.classList.add('held')
+ }
+ pad.onpointerdown=e=>start(e)
+ root.onpointerdown=e=>{
+  const handle=e.target.closest('[data-handle]')?.dataset.handle
+  if(handle&&enabled&&!panel.hidden)start(e,handle)
  }
  function update(e){
   if(e.pointerId!==drag?.id)return
@@ -105,13 +135,14 @@ export function controller({begin,finish,placement}){
   if(!drag.track&&Math.hypot(x,y)>3)drag.track=Math.abs(x)>=Math.abs(y)?'x':'y'
   const scalar=dir!=='Free'&&!(mode==='Move'&&dir==='View')
   const tx=scalar&&drag.track==='y'?0:x,ty=scalar&&drag.track==='x'?0:y
-  const result=motion({ ...drag.frame,right:drag.frame.right.clone(),up:drag.frame.up.clone() },mode,dir,tx,ty,snap)
+  const [dx,dy]=drag.map?drag.map(x,y):[tx,ty]
+  const result=motion({ ...drag.frame,right:drag.frame.right.clone(),up:drag.frame.up.clone() },mode,dir,dx,dy,snap)
   out.textContent=result.label
   const k=Math.min(1,24/(Math.hypot(x,y)||1))
   stick.style.transform='translate('+x*k+'px,'+y*k+'px)'
   if(drag.target)drag.target.preview(result.matrix)
   else transformPreview(result.matrix)
-  drag.result=result
+  drag.result=result;refresh()
  }
  function cancel(){
   if(!drag)return
@@ -119,8 +150,8 @@ export function controller({begin,finish,placement}){
   else transformPreview(identity)
   drag=null;pad.classList.remove('held');idle()
  }
- pad.onpointermove=update
- pad.onpointerup=e=>{
+ root.onpointermove=pad.onpointermove=update
+ root.onpointerup=pad.onpointerup=e=>{
   if(e.pointerId!==drag?.id)return
   update(e)
   const {lines,result,track,target}=drag
@@ -131,10 +162,13 @@ export function controller({begin,finish,placement}){
   }
  }
  pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===drag?.id)cancel()}
- pad.oncontextmenu=e=>e.preventDefault()
+ root.onpointercancel=root.onlostpointercapture=pad.onpointercancel
+ root.oncontextmenu=pad.oncontextmenu=e=>e.preventDefault()
  controls()
- return {busy:()=>!!drag,cancel,reset(){mode='Move';dir='View';snap=false;controls()},show(n){
+ return {busy:()=>!!drag,cancel,refresh,reset(){mode='Move';dir='View';snap=false;controls()},show(n,lines){
+  center=n&&lines?frame(lines).pivot:null
   panel.hidden=!n
+  refresh()
   $('count').textContent=typeof n==='string'?n:n+' selected'
  }}
 }

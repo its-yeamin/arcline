@@ -571,3 +571,14 @@ dialog::backdrop{background:#22354b55}
 #sampleDetails{display:block;line-height:1.45;color:#d7e1ef}
 #inject.on,#color.on{background:var(--ink);color:white}
 @media(max-height:700px){#hueWheel{width:196px}}
+
+/* The overlay stays below control panels. Only the handles capture input. */
+#gizmo{position:absolute;inset:0;width:100%;height:100%;stroke:none;pointer-events:none;touch-action:none;overflow:hidden}
+#gizmo .grabTip,#gizmo .grabAxis{cursor:grab;touch-action:none;pointer-events:all}
+#gizmo .grabAxis{pointer-events:stroke}
+#gizmo text{font:800 13px system-ui;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:white;stroke-width:3px}
+#editor:is(.cameraMode,.restyling) #gizmo,#editor:has(#stagePanel:not([hidden])) #gizmo{display:none}
+#toggleGizmo{font-size:13px;border:1px solid #dfe6ec;height:36px;margin-left:auto}
+.transformHead :is(#snapEdit,#toggleGizmo){padding:0 7px}
+.transformHead #count{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+@media(max-height:510px){.transformHead :is(#snapEdit,#toggleGizmo){height:30px}}
