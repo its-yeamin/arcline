@@ -1,4 +1,5 @@
 import {magnify,hideLens} from './color.js'
+import {fingerSwitch,mirrorShortcut} from './workspace.js'
 import {viewSwitches} from './view-switches.js'
 import {lighten} from './lighten.js'
 import {restyle} from './restyle.js'
@@ -69,7 +70,7 @@ const rig=cameraPanel({state:()=>({doc,name:current,ink,selected}),save,toast,
  store(shots){doc={...doc,shots};save()},
  prepare(){stage.close();aids.hide();brushes.hide();cursor.hidden=true;toast('')}
 })
-for(const id of ['openStage','brushes','color','size','alpha'])$(id).addEventListener('click',aids.hide)
+for(const id of ['openStage','brushes','color','size','alpha','presetTab'])$(id).addEventListener('click',aids.hide)
 $('reflect').onclick=()=>{
  const copies=reflections(selected,aids.mask)
  if(!copies.length)return toast('Selection lies on the mirror plane')
@@ -89,7 +90,8 @@ const controls=controller({
 function selectionUI(lines=selected){
  const enabled=selecting()
  $('selection').hidden=!enabled
- $('guideTools').hidden=tool!=='guide'
+ $('guideTools').hidden=tool!=='guide'&&(tool!=='pen'||!!doc?.guide||!!tracing())
+ $('select').classList.toggle('minus',tool==='subtract')
  $('bend').disabled=!doc?.guide
  $('surface').hidden=enabled
  $('close').hidden=enabled||(!doc?.guide&&!tracing())
@@ -189,6 +191,8 @@ function draw(){
  S.paint(ink,selected);S.showGuide(tracing()?null:doc.guide)
  S.showModels(doc.models);S.showImages(doc.images);showBoard(doc.images)
  $('surface').lastChild.textContent=tracing()?.mesh?'Tracing model':tracing()?'Tracing image':doc.guide?doc.guide.kind+' guide':'Add guide'
+ $('surface').title=$('surface').lastChild.textContent+' · Guide options'
+ $('clipboard').classList.toggle('on',!!doc.images?.some(r=>r.mode==='board'))
  $('close').hidden=!doc.guide;$('undo').disabled=!history.length;$('redo').disabled=!future.length
  selectionUI()
 }
@@ -249,7 +253,16 @@ document.addEventListener('pointerdown',e=>{
  if(controls.busy()||(draft&&e.target!==canvas&&!guideLock)||(gesture&&e.target.closest?.('#gizmo'))){e.preventDefault();e.stopPropagation();return}
  if(!menu.contains(e.target))menu.hidden=true
 },true)
+function hideInterface(hide){
+ if(hide){
+  stage.close();brushes.hide();aids.hide();toast('')
+ }
+ $('editor').classList.toggle('clean',hide)
+ $('restoreUI').hidden=!hide
+}
+$('restoreUI').onclick=()=>hideInterface(false)
 $('files').onclick=()=>popup('files',[
+ ['Hide interface',()=>hideInterface(true)],['Drawing assists',()=>$('aids').click()],
  ['Project library',goHome],['＋ New sketch',newDoc],['Lighten',()=>startLighten()],['Export image',()=>exportImage(doc,current,toast)],['Export 3D model',()=>exportModel(doc,current,toast)],['Export project',exportCurrent],['Import project',()=>$('backup').click()]
 ])
 function exportCurrent(){
@@ -303,6 +316,7 @@ function eraseUI(){
  $('eraseTools').hidden=!active
  $('eraseValue').textContent=diameter.value+' px'
  $('erase').lastChild.textContent=active&&vacuum?'Vacuum':'Erase'
+ $('erase').classList.toggle('whole',active&&vacuum)
  $('eraseTip').textContent=vacuum?'Remove entire strokes on contact.':'Cut through the center of a stroke.'
  for(const id of ['partial','vacuum']){
   const on=(id==='vacuum')===vacuum
@@ -527,7 +541,20 @@ $('axis').onclick=()=>{if(!viewTools.locked){S.snap();save()}}
 $('grid').onclick=environment.grid
 $('grid').classList.add('on')
 $('projection').onclick=()=>rig.projection()
-$('finger').onclick=()=>{$('finger').classList.toggle('on',finger=!finger);toast(finger?'Finger ink on · Two fingers pan and zoom':'One finger orbits')}
+const heldFinger=fingerSwitch(()=>{
+ finger=!finger
+ $('finger').classList.toggle('on',finger)
+ $('finger').setAttribute('aria-pressed',String(finger))
+ toast(finger?'Finger drawing on':'Finger drawing off')
+})
+mirrorShortcut(aids.toggleMirror,()=>{if($('assistPanel').hidden)$('aids').click()})
+$('clipboard').onclick=()=>{
+ const images=doc.images||[],index=images.findIndex(r=>r.mode==='board')
+ if(index>=0)return imageAction('hidden',index)
+ if(!images.length)return imageAction('import')
+ if(images.length===1)return imageAction('board',0)
+ popup('clipboard',images.map((r,i)=>[r.name,()=>imageAction('board',i)]))
+}
 $('inject').onclick=()=>{
  const arm=tool!=='inject'
  setTool(arm?'inject':'pen')
@@ -712,11 +739,12 @@ canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
  const x=e.clientX,y=e.clientY,id=e.pointerId
  if(!draft&&!gesture&&environment.sample(x,y))return
+ const fingerInk=finger||(e.pointerType==='touch'&&heldFinger())
  // A lock blocks navigation at gesture start, including pinch, long-press
  // pivot, triple taps and mouse drags. Tool input still follows Finger draw.
  if(viewTools.locked){
   if(session?.solid||session?.styling)return
-  if(e.pointerType==='touch'&&(touches.size||(!finger&&!sampling())))return
+  if(e.pointerType==='touch'&&(touches.size||(!fingerInk&&!sampling())))return
   if(e.pointerType==='mouse'&&(e.button!==0||e.shiftKey))return
  }
  rig.pause(true)
@@ -738,7 +766,7 @@ canvas.onpointerdown=e=>{
  else gesture=touches.size===2?{pair:pair()}:{blocked:true}
  lastTap=null;return
  }
- if((!finger&&!sampling())||session?.solid||session?.styling||rig.open())return navigation(x,y,id,true)
+ if((!fingerInk&&!sampling())||session?.solid||session?.styling||rig.open())return navigation(x,y,id,true)
  }else if(e.pointerType==='pen'){
  if(draft||gesture)cancel()
  touches.clear()
@@ -872,6 +900,9 @@ window.onkeydown=e=>{
   return
  }
  if(controls.busy()){if(k==='escape')controls.cancel();return}
+ if(!session&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&(k==='u'||k==='escape'&&!$('restoreUI').hidden)){
+  e.preventDefault();hideInterface($('restoreUI').hidden);return
+ }
  if(k==='escape'&&!$('stagePanel').hidden){stage.close();return}
  if(k==='escape'&&(!$('studio').hidden||sampling())){brushes.hide();setTool('pen');return}
  if(session?.liquid){

@@ -50,8 +50,13 @@ export function studio({persist,pen,toast,sampleColor}){
  function refresh(){
   const b=current
   $('value').textContent=b.width+' px'
-  $('dot').style.width=$('dot').style.height=Math.min(24,b.width+2)+'px'
+  $('dot').style.setProperty('--radius',(2+10*Math.sqrt(b.width/100))+'px')
+  $('brushes').style.color=b.color==='#ffffff'?'#9ca1b1':b.color
   $('alpha').textContent=b.opacity+'%'
+  $('alpha').style.setProperty('--ink-alpha',b.opacity/100)
+  $('brushes').title=b.profile+' · Drag vertically to change brush'
+  $('brushes').querySelector('svg').innerHTML=$('profiles').children[profiles.indexOf(b.profile)].querySelector('svg').innerHTML
+  $('brushes').querySelector('svg').setAttribute('viewBox','0 0 52 20')
   $('pressure').classList.toggle('on',b.pressure!=='Off')
   if(b.pressure!=='Off')lastPressure=b.pressure
   if(!colorPressure(b))soft=false
@@ -129,8 +134,57 @@ export function studio({persist,pen,toast,sampleColor}){
  $('texture').onchange=e=>update({pattern:e.target.value})
  $('dynamics').onchange=e=>update({pressure:e.target.value})
  for(const b of $('brushTabs').children)b.onclick=()=>show(b.dataset.tab)
- $('brushes').onclick=()=>panel.hidden?show('brush'):hide()
- $('size').onclick=$('alpha').onclick=()=>show('brush')
+ function drawer(open){
+  $('quickPresets').hidden=!open
+  $('presetTab').setAttribute('aria-expanded',String(open))
+ }
+ $('presetTab').onclick=()=>{
+  if(innerWidth<540)return show('presets')
+  drawer($('quickPresets').hidden)
+ }
+ $('quickSave').onclick=()=>{
+  let n=presets.length+1
+  while(presets.some(p=>p.name===current.profile+' '+n))n++
+  const name=current.profile+' '+n
+  savePreset(name)
+ }
+ // A vertical scrub is one edit. Cancel restores the initial brush.
+ function scrub(id,key,tap){
+  const button=$(id)
+  let drag,used=false
+  button.oncontextmenu=e=>e.preventDefault()
+  button.onpointerdown=e=>{
+   if(e.button||drag)return
+   button.setPointerCapture(e.pointerId)
+   used=false;drag={id:e.pointerId,y:e.clientY,original:current[key]}
+  }
+  button.onpointermove=e=>{
+   if(drag?.id!==e.pointerId)return
+   const dy=drag.y-e.clientY
+   if(!used&&Math.abs(dy)<6)return
+   used=true
+   const profile=key==='profile'
+   const [min,max]=profile?[0,profiles.length-1]:ranges[key]
+   const start=profile?profiles.indexOf(drag.original):drag.original
+   const index=Math.max(min,Math.min(max,start+Math.round(dy/(profile?24:2))))
+   const value=profile?profiles[index]:index
+   if(current[key]!==value)update({[key]:value},false)
+   toast(profile?value:key==='width'?value+' px':value+'% opacity',700)
+  }
+  button.onpointerup=e=>{
+   if(drag?.id!==e.pointerId)return
+   drag=null
+   if(used)update({})
+  }
+  button.onlostpointercapture=button.onpointercancel=e=>{
+   if(drag?.id!==e.pointerId)return
+   update({[key]:drag.original},false);drag=null
+  }
+  button.onclick=e=>{if(!used||!e.detail)tap()}
+ }
+ scrub('brushes','profile',()=>panel.hidden?show('brush'):hide())
+ scrub('size','width',()=>show('brush'))
+ scrub('alpha','opacity',()=>show('brush'))
  $('pressure').onclick=()=>{
   update({pressure:current.pressure==='Off'?lastPressure:'Off'})
   toast('Pressure · '+current.pressure)
@@ -151,9 +205,21 @@ export function studio({persist,pen,toast,sampleColor}){
  }
  $('hex').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
  function list(){
-  const box=$('presets');box.replaceChildren()
+  const box=$('presets'),quick=$('quickList')
+  box.replaceChildren();quick.replaceChildren()
+  if(!presets.length)quick.textContent='Tap + to save a brush.'
   if(!presets.length)box.textContent='Save this brush to use again in this sketch.'
   presets.forEach(({name,brush},index)=>{
+   const recall=$button('',()=>{
+    pen();current={};update(brush);toast(name,950)
+   })
+   recall.title=name
+   recall.setAttribute('aria-label','Use preset '+name)
+   const tip=$('profiles').children[profiles.indexOf(brush.profile)].querySelector('svg').cloneNode(true)
+   tip.style.color=brush.color
+   const info=document.createElement('small')
+   info.textContent=brush.width+' px · '+brush.opacity+'%'
+   recall.append(tip,info);quick.append(recall)
    const row=document.createElement('div')
    const load=$button('',()=>{current={};update(brush);show('brush')})
    load.title='Load '+name
@@ -172,6 +238,9 @@ export function studio({persist,pen,toast,sampleColor}){
  $('presetForm').onsubmit=e=>{
   e.preventDefault()
   const name=$('presetName').value.trim()||current.profile+' '+(presets.length+1)
+  savePreset(name)
+ }
+ function savePreset(name){
   if(presets.length>=64){toast('Remove a preset first. Each sketch holds 64.');return}
   if(presets.some(p=>p.name===name)){toast('Choose a different preset name.');return}
   presets=[{name,brush:{...current}},...presets]
@@ -179,7 +248,7 @@ export function studio({persist,pen,toast,sampleColor}){
  }
  return {get:()=>current,hide,
   init(data){
-   hide();current={...(data.activeBrush||defaults)};presets=data.presets||[]
+   drawer(false);hide();current={...(data.activeBrush||defaults)};presets=data.presets||[]
    lastPressure='Size';$('presetName').value='';list();refresh()
   },
   color(color,key='color'){pen();update({[key]:color})},

@@ -18,7 +18,7 @@ export function aidPanel(toast,open,flash){
   $('aids').lastChild.textContent=mirror?'XYZ'.split('').filter((v,i)=>axes&(1<<i)).join(''):'Assist'
   $('reflect').hidden=!mirror
   function mark(b,on){b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}
-  mark($('correct'),correct);mark($('mirror'),mirror)
+  mark($('correct'),correct);mark($('mirror'),mirror);mark($('quickMirror'),mirror)
   buttons.forEach((b,i)=>mark(b,mirror&&!!(axes&(1<<i))))
  }
  function set(value){

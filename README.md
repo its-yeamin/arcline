@@ -2,11 +2,18 @@
 
 [Open Arcline on GitHub Pages](https://its-yeamin.github.io/arcline/). On Android, open in Chrome and tap **?**. Wait for **Ready offline**. Use **Add to Home screen → Install** in the Chrome menu. Close and reopen with airplane mode on to check offline startup.
 
+## Tablet workspace
+
+- **Upper left** — Home opens the library. The three-line menu contains project commands, drawing assists, export and **Hide interface**. Press **U** or use the lower-left menu button to restore the controls.
+- **Upper right** — Draw, Erase and Select switch variants on a second tap. Tap Mirror to toggle symmetry or hold it for the axes. The picture button opens a board or starts an image import. The stacked icon opens Stage. The cube in its header toggles rendering.
+- **Left edge** — Drag up or down on the brush tip, width or opacity to adjust it. Tap for detailed settings. The arrow opens a preset drawer on tablets. Tap **+** to save and tap a preset to recall it. Use Brush studio → Presets for named saves and removal. Undo and redo sit below the rail.
+- **Bottom** — Use the curved sheet icon to draw a profile and the plane icon for guide options. The remaining buttons change with your tool. Drag the hand button to reposition it. Tap for continuous finger drawing or hold it while drawing with a second finger.
+
 ## Project library
 
 Arcline opens on **All projects**. Tap a thumbnail to open a drawing. The house in the top left of the editor saves your view and returns to the library. Existing drawings remain on this device. The first launch builds missing thumbnails from your saved views. Earlier drawings have no edit date until saved again.
 
-- Use **•••** on a project to rename, duplicate, move, export or delete it. Project names are unique across the library. Deletion requires confirmation and is permanent.
+- Hold its thumbnail or use **•••** on a project to rename, duplicate, move, export or delete it. Project names are unique across the library. Deletion requires confirmation and is permanent.
 - Choose **New folder** and move projects into it, or open a folder before creating or importing a project. Folders are one level deep. Deleting a folder keeps all its drawings in All projects.
 - Search by name in the current view, sort by name or last modification, or choose **Recent** for the last twelve projects. Backups cover one sketch each. Folder membership is local.
 
@@ -64,7 +71,7 @@ Only visible ink is included. Hidden groups, zero-opacity strokes, guides, refer
 
 ## Export a still image
 
-1. Orbit, pan and zoom to frame the drawing. Tap the project name at the top left and choose **Export image**. The preview uses the camera and projection from the moment you opened the dialog.
+1. Orbit, pan and zoom to frame the drawing. Tap the top-left menu and choose **Export image**. The preview uses the camera and projection from the moment you opened the dialog.
 2. Keep **Current view** for the full frame. Other ratios crop around the center without stretching the image. Choose a long edge up to 4096 pixels, or enter a custom size from 64 to 4096. The dialog shows the final width and height.
 3. Choose **PNG → Transparent** for a cutout with a real alpha channel. The checkerboard is preview-only. Transparent mode omits floor shadows, glow halos, fog, blur, grain and pixelation. **Scene background** uses the project backdrop and enabled effects. **Solid color** starts at white. JPEG uses an opaque background.
 4. Enable **Include visible images and models** only if you want reference planes or meshes in the result. Floating boards, hidden groups, guides, grid, selection highlights and controls are omitted. Solo visibility applies.
@@ -87,7 +94,7 @@ References are stored locally. **Exported backups include the image pixels and f
 2. Choose a mode on the left or drag its grip vertically. **Push** moves points with your drag. **Pinch** pulls them toward the brush center. **Comb** smooths uneven strokes on repeated passes while keeping the endpoints fixed.
 3. **Size** controls the outer diameter in screen pixels. **Range** sets the full-strength inner circle. Influence fades smoothly between the two circles. **Strength** controls how much a pass changes the drawing.
 4. Drag with your pen or mouse. With Finger draw off, orbit with one finger. Pan and zoom with two. The brush stays the same size on screen. Each pass preserves the depth of each point relative to the current camera. Orbit between passes to edit in another direction. Selected strokes at different depths can move together under the same brush.
-5. The top arrows undo and redo individual passes. **Undo all** restores the starting selection. Hold **Compare** to inspect the original, then release to resume the preview. Switch to **Transform** to use the 3D pad within the session and tap **Liquify** to continue shaping.
+5. The left arrows undo and redo individual passes. **Undo all** restores the starting selection. Hold **Compare** to inspect the original, then release to resume the preview. Switch to **Transform** to use the 3D pad within the session and tap **Liquify** to continue shaping.
 6. **Apply** saves the whole session as one undoable edit and returns to Pen. **×** or Escape discards the session and returns to selection. Apply before closing the app. Preview edits are temporary.
 
 The WebAssembly brush edits stroke samples directly. Sparse segments can gain interpolated samples for local edits, including pressure width and opacity. Liquify does not deform image planes or guides.
@@ -114,7 +121,7 @@ Open **Assist** under the view compass. The button displays the active axes when
 
 Open the stack icon near Undo and Redo. Older sketches open in Group 1. Groups organize 3D strokes, so changing row order keeps their depth and position.
 
-- **Draw** into the dark row. Tap **+** to add above it. Double-tap a name or use Rename. Drag the handle on the left to reorder or use ↑ and ↓.
+- **Draw** into the active row. Tap **+** to add above it. Double-tap a name or use Rename. Drag the handle on the left to reorder or use ↑ and ↓.
 - **Visibility** — tap the eye to hide or show. Hidden ink is excluded from selection, erasing, sampling, Loft and thumbnails. Show a hidden active group before drawing. Hold the eye or use Solo to isolate. Tap another name to switch solo, then End solo to restore prior visibility.
 - **Batch edits** — check rows or hold a name and tap more names. Duplicate creates copies at the top in the same 3D positions. Merge combines checked groups into one visible top group. Delete asks for confirmation. Without checks, actions target the active row. Undo and Redo include group edits.
 - **Move strokes** — sweep in Select mode or use Select ink on one or more groups. Tap the arrow beside the destination eye. A hidden destination conceals transferred ink. Close Stage to use the transform pad.
@@ -147,7 +154,7 @@ Plain HTTP over Wi-Fi is for live testing. For installation and offline launch s
 
 ## Color wheel and sampling
 
-- Tap the rainbow swatch or open **Brush studio → Color**. Move around the hue ring and drag in the square for saturation (left to right) and brightness (bottom to top). A six-digit hex entry and native color dialog are also available. Hold the rainbow swatch for a third of a second and drag to adjust saturation and brightness while keeping the hue.
+- Tap the color swatch or open **Brush studio → Color**. Move around the hue ring and drag in the square for saturation (left to right) and brightness (bottom to top). A six-digit hex entry and native color dialog are also available. Hold the color swatch for a third of a second and drag to adjust saturation and brightness while keeping the hue.
 - **Ink color** takes the pigment under the tip from a visible stroke in the active group, including intermediate pressure colors. **Canvas pixel** takes the rendered color, including effects, images and the background. Both preserve your brush settings. Drag to inspect the magnifier and release to use the sample. Tap Pen to cancel.
 - Use the pipette on the reference board to inspect pixels in the original image, including while zoomed. The pipette on the left rail copies an entire active-group brush. Its magnifier shows the profile, width, opacity, pressure mode and material.
 - To recolor existing strokes, select them and open **Restyle → Color wheel**. This changes their firm color and preserves recorded pressure variation.
@@ -176,7 +183,7 @@ Tap **Guide** in the top toolbar. Continue drawing freehand to create a curved s
 - **Shapes** offers a cube, pyramid, sphere and open tube at world origin. Use Segments to change subdivisions or sides. For a cone-like form, increase the pyramid's sides. Use the Move, Rotate and Scale pad before committing. If the origin is offscreen, reset the view with the frame button.
 
 - **Fade or save.** Drag the bottom × left to fade the guide or right to strengthen it (0–95%). At zero the guide still catches ink. Slide × up at least 40 pixels and release to save the sheet and free the active slot. A tap closes it. Undo restores the previous state. These gestures apply to guides only. Exit image or mesh tracing first.
-- **Edit the active guide.** With Select active, hold the S Pen still on the sheet for half a second. Alternatively tap the bottom guide name → **Edit guide**. Use the opacity slider and the Move, Rotate or Scale gizmo or pad. The green outline helps locate transparent guides. Orbit with a finger. **Done** commits the changes as one undo step. **Cancel** discards them. Existing strokes stay in place.
+- **Edit the active guide.** With Select active, hold the S Pen still on the sheet for half a second. Alternatively tap the bottom plane icon → **Edit guide**. Use the opacity slider and the Move, Rotate or Scale gizmo or pad. The green outline helps locate transparent guides. Orbit with a finger. **Done** commits the changes as one undo step. **Cancel** discards them. Existing strokes stay in place.
 - **Manage saved surfaces.** Choose **Save guide** from the guide menu or open **Stage → Resources**. Each sketch holds up to 12 saved guides. Tap **Use** to replace the active sheet with a working copy. Hold **Use** or tap **Edit** to change the saved version independently. Rename, duplicate, reorder with the arrows or remove with the trash button. **Add guide → Saved guides** also provides quick access. Project backups include active and saved guides with their transforms, names and opacity.
 
 ## Restyle selected strokes

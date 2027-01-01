@@ -54,7 +54,7 @@ export function stagePanel({environment,modelAction,startLighten,state,edit,acti
   if(!panel.hidden)return close()
   hideBrush();panel.hidden=false;$('openStage').classList.add('on');refresh()
  }
- for(const id of ['brushes','size','alpha','color'])$(id).addEventListener('click',close)
+ for(const id of ['brushes','size','alpha','color','presetTab'])$(id).addEventListener('click',close)
  tabs.forEach((b,i)=>b.onclick=()=>{tab=i;clear()})
  function toggle(id){
   last=null
@@ -65,6 +65,9 @@ export function stagePanel({environment,modelAction,startLighten,state,edit,acti
   if(panel.hidden)return
   const {doc,selected}=state()
   const {groups,activeGroup,solo,strokes}=doc
+  const render=doc.environment?.render??true
+  $('stageRender').classList.toggle('on',render)
+  $('stageRender').setAttribute('aria-pressed',String(render))
   const active=groups.findIndex(g=>g.id===activeGroup)
   const targets=groups.filter(g=>marked.size?marked.has(g.id):g.id===activeGroup)
   const ids=new Set(targets.map(g=>g.id))

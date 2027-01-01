@@ -12,6 +12,8 @@ export function worldPanel({state,store,toast}){
   sync(next)
  }
  function sync(e){
+  $('stageRender').classList.toggle('on',e.render)
+  $('stageRender').setAttribute('aria-pressed',String(e.render))
   if(!root?.isConnected)return
   for(const field of root.querySelectorAll('[data-field]')){
    const key=field.dataset.field,value=e[key]
@@ -137,6 +139,7 @@ export function worldPanel({state,store,toast}){
   }
   sync(current())
  }
+ $('stageRender').onclick=()=>write({render:!current().render})
  return {mount,reset(){armed=null;page='World'},grid(){write({grid:!current().grid})},
   sample(x,y){
    if(!armed||!root?.isConnected||$('stagePanel').hidden)return false

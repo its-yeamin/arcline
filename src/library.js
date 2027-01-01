@@ -91,6 +91,25 @@ export function library(db,{open,start,toast,popup,lighten}){
   b.setAttribute('aria-label','Options for '+item.name)
   return b
  }
+ function attachCard(card,go,item){
+  const options=more(item)
+  let timer,held=false,x,y
+  const stop=()=>clearTimeout(timer)
+  go.oncontextmenu=e=>e.preventDefault()
+  go.onpointerdown=e=>{
+   stop();held=false
+   if(e.button)return
+   x=e.clientX;y=e.clientY
+   timer=setTimeout(()=>{held=true;options.click()},480)
+  }
+  go.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>9)stop()}
+  go.onpointerleave=go.onpointerup=go.onpointercancel=stop
+  go.addEventListener('click',e=>{
+   if(held&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
+   held=false
+  },true)
+  card.append(go,options)
+ }
  function image(item){
   const img=element('img');img.alt='';img.dataset.key=item.id
   if(item.preview)img.src=item.preview
@@ -100,15 +119,17 @@ export function library(db,{open,start,toast,popup,lighten}){
   const q=$('query').value.trim().toLowerCase()
   $('all').classList.toggle('on',!recent&&!folder)
   $('recent').classList.toggle('on',recent)
-  $('heading').textContent=folder||(recent?'Recent':'All projects')
+  $('heading').textContent=folder||(recent?'Recent':'')
+  $('heading').hidden=!folder&&!recent
   $('sort').hidden=recent
   $('directories').replaceChildren()
   $('folderGrid').replaceChildren()
   $('folderGrid').hidden=!!(recent||folder||q||!folders.length)
+  $('foldersTitle').hidden=$('folderGrid').hidden
   const sorted=items.slice().sort((a,b)=>b.modified-a.modified||a.name.localeCompare(b.name))
   for(const f of folders){
    const dir=button('',()=>navigate(f.name),folder===f.name?'on':'')
-   dir.append($('makeFolder').querySelector('svg').cloneNode(true),element('span','',f.name))
+   dir.append($('all').querySelector('svg').cloneNode(true),element('span','',f.name))
    const line=element('div','dir');line.append(dir,more(f));$('directories').append(line)
    const contents=sorted.filter(i=>i.folder===f.name)
    const tile=element('article','folderTile'),go=button('',()=>navigate(f.name))
@@ -116,7 +137,7 @@ export function library(db,{open,start,toast,popup,lighten}){
    for(let j=0;j<4;j++)mosaic.append(contents[j]?.count?image(contents[j]):element('span'))
    const caption=element('div','caption')
    caption.append(element('b','',f.name),element('small','',contents.length+' project'+(contents.length===1?'':'s')))
-   go.append(mosaic,caption);tile.append(go,more(f));$('folderGrid').append(tile)
+   go.append(mosaic,caption);attachCard(tile,go,f);$('folderGrid').append(tile)
   }
   let visible=sorted.filter(i=>(!folder||i.folder===folder)&&i.name.toLowerCase().includes(q))
   if(recent)visible=visible.slice(0,12)
@@ -133,9 +154,9 @@ export function library(db,{open,start,toast,popup,lighten}){
    const caption=element('div','caption')
    const date=item.modified?new Date(item.modified).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'On this device'
    caption.append(element('b','',item.name),element('small','',[item.folder,date].filter(Boolean).join(' · ')))
-   go.append(art,caption);card.append(go,more(item));$('cards').append(card)
+   go.append(art,caption);attachCard(card,go,item);$('cards').append(card)
   }
-  if(!q)$('cards').append(button('＋  New sketch',()=>start(),'newTile'))
+
  }
  $('abort').onclick=()=>modal.close()
  $('all').onclick=()=>navigate()
@@ -144,7 +165,12 @@ export function library(db,{open,start,toast,popup,lighten}){
  $('sort').onchange=$('query').oninput=display
  $('start').onclick=()=>start()
  $('bring').onclick=()=>$('backup').click()
- $('learn').onclick=()=>$('intro').showModal()
+ $('sidebarToggle').onclick=()=>{
+  const collapsed=$('library').classList.toggle('collapsed')
+  $('sidebarToggle').setAttribute('aria-expanded',String(!collapsed))
+ }
+ $('libraryHome').onclick=()=>navigate()
+ $('libraryHelp').onclick=$('learn').onclick=()=>$('intro').showModal()
  $('workspace').onscroll=$('directories').onscroll=()=>$('menu').hidden=true
  return {show,folder:()=>folder}
 }

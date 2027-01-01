@@ -1,4 +1,12 @@
 const paths={
+menu:'M4 5h16M4 12h16M4 19h16',
+sidebar:'M2 4h20v16H2zM10 4v16M7 9l-3 3 3 3M14 9h5m-5 4h5',
+board:'M3 4h18v16H3zM3 8h18M6 17l4-4 3 3 2-2 3 3',
+drawer:'M9 5l7 7-7 7',
+loft:'M2 6q6-5 10 0t10 0l-2 12q-5 4-9 0t-9 0ZM8 4l-1 12m9-7-2 11',
+bend:'M4 19V5c8 0 4 14 16 14H4ZM13 5h6v6M12 12l7-7',
+tip:'M3 21 12 3l9 18H3zM7 14h10',
+stack:'M6 4h12a3 3 0 0 1 0 6H6a3 3 0 0 1 0-6ZM6 14h12a3 3 0 0 1 0 6H6a3 3 0 0 1 0-6Z',
 fullscreen:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
 shrink:'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6',
 unlocked:'M6 10V7a5 5 0 0 1 10-1M4 10h16v11H4zM12 14v3',

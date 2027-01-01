@@ -4,17 +4,19 @@
 <main id="library" hidden>
  <aside>
   <div class="brand"><img src="icon192.png" width="38" alt="">Arcline</div>
-  <nav><button id="all" data-i="library">All projects</button><button id="recent" data-i="recent">Recent</button></nav>
+  <nav><button id="all" data-i="folder">All projects</button><button id="recent" data-i="recent">Recent</button></nav>
   <div class="folderLabel">Folders<button id="newFolder" data-i="plus" title="New folder"></button></div>
   <div id="directories"></div>
   <footer><button id="learn">?　Drawing help</button><small>Saved on this device</small></footer>
  </aside>
  <div id="workspace">
-  <header><label id="find"><i data-i="search"></i><input id="query" type="search" aria-label="Search projects" placeholder="Search projects"></label>
-  <button id="libraryFullscreen" title="Enter fullscreen" data-i="fullscreen"></button><button id="bring" data-i="import">Import</button><button id="start" data-i="plus">New sketch</button></header>
-  <div class="heading"><h1 id="heading">All projects</h1><select id="sort" aria-label="Sort projects"><option value="date">Last modified</option><option value="name">Name A–Z</option></select></div>
+  <header><button id="sidebarToggle" data-i="sidebar" title="Toggle sidebar" aria-expanded="true"></button><button id="libraryHome">Home</button><h1 id="heading">All projects</h1><label id="find"><i data-i="search"></i><input id="query" type="search" aria-label="Search projects" placeholder="Search projects"></label>
+  <button id="makeFolder" data-i="plus">New folder</button><select id="sort" aria-label="Sort projects"><option value="date">Last modified</option><option value="name">Name A–Z</option></select>
+  <button id="libraryFullscreen" title="Enter fullscreen" data-i="fullscreen"></button><button id="bring" data-i="import">Import</button><button id="libraryHelp" title="Drawing help">?</button></header>
+  <button id="start" data-i="plus" title="New sketch"></button>
+  <h2 id="foldersTitle">Folders</h2>
   <div id="folderGrid"></div>
-  <div class="subheading"><h2 id="total">Sketches</h2><button id="makeFolder" data-i="folder">New folder</button></div>
+  <div class="subheading"><h2 id="total">Sketches</h2></div>
   <div id="cards"></div>
  </div>
 </main>
@@ -26,9 +28,16 @@
 <div id="editor" hidden>
 <canvas id="stage" aria-label="3D drawing canvas"></canvas>
 <svg id="gizmo" aria-label="On-object transform handles" hidden></svg>
-<div class="bar project"><button id="backHome" data-i="home" title="Project library"></button><button id="files"><span id="name">Cloud Racer</span><i data-i="down"></i></button></div>
-<div class="bar tools"><button id="pen" data-i="pen">Pen</button><button id="guide" data-i="guide">Guide</button><button id="erase" data-i="erase">Erase</button><button id="select" data-i="select"><span id="polarity">Select</span></button></div>
-<div class="bar actions"><button id="undo" data-i="undo" title="Undo"></button><button id="redo" data-i="redo" title="Redo"></button><em></em><button id="openStage" data-i="layers" title="Stage"><span>Stage</span></button><button id="add" data-i="plus">New sketch</button></div>
+<div class="bar project"><button id="backHome" data-i="home" title="Project library"></button><button id="files" data-i="menu" title="System menu"><span id="name">Cloud Racer</span></button><button id="add" data-i="plus" title="New sketch"></button></div>
+<div class="bar tools">
+ <button id="pen" data-i="tip" title="Draw · Tap again for shape correction"></button>
+ <button id="erase" data-i="erase" title="Erase · Tap again for Vacuum">Erase</button>
+ <button id="select" data-i="select" title="Select · Tap again to subtract"><span id="polarity">Select</span></button><em></em>
+ <button id="quickMirror" data-i="mirror" title="Mirror · Hold for axes" aria-pressed="false"></button>
+ <button id="clipboard" data-i="board" title="Reference board"></button>
+ <button id="openStage" data-i="stack" title="Stage"></button>
+</div>
+<button class="bar" id="restoreUI" data-i="menu" title="Show interface" hidden></button>
 <div id="eraseCursor" hidden></div>
 <div class="bar" id="eraseTools" hidden aria-label="Erasing tools">
  <div id="eraseModes"><button id="partial" data-i="erase">Partial</button><button id="vacuum" data-i="vacuum">Vacuum</button></div>
@@ -36,10 +45,15 @@
  <input type="range" min="2" max="160" value="28" id="eraseSize" aria-label="Eraser diameter">
  <small id="eraseTip"></small>
 </div>
+<div id="leftDock">
+<div id="quickPresets" class="bar" hidden><button id="quickSave" title="Save current brush preset" data-i="plus"></button><div id="quickList"></div></div>
+<button id="presetTab" data-i="drawer" title="Brush presets"></button>
 <div class="bar rail"><button id="brushes" data-i="brush" title="Brush studio"></button><button id="color" title="Custom color"><b></b></button>
-<div id="colors"></div><em></em><button id="size" title="Brush width"><i id="dot"></i><small id="value"></small></button>
+<button id="size" title="Brush width"><i id="dot"></i><small id="value"></small></button>
 <button id="alpha" title="Opacity">100%</button><button data-i="force" id="pressure" title="Pressure sensitivity"></button>
 <button id="inject" data-i="sample" title="Sample brush"></button></div>
+<div class="bar actions"><button id="undo" data-i="undo" title="Undo"></button><button id="redo" data-i="redo" title="Redo"></button></div>
+</div>
 <aside class="bar" id="studio" hidden aria-label="Brush studio">
  <div class="studioHead"><b>Brush studio</b><button id="closeBrush" title="Close brush studio" data-i="x"></button></div>
  <canvas width="600" height="156" id="brushPreview" aria-label="Stroke preview"></canvas>
@@ -54,6 +68,7 @@
  <div data-pane="color" hidden>
   <div id="colorEnds"><button id="softEnd">Light</button><button id="firmEnd">Firm</button></div>
   <canvas id="hueWheel" width="512" height="512" aria-label="Hue ring and saturation brightness square"></canvas>
+  <div id="colors"></div>
   <div id="pickTools"><button id="inkDrop" data-i="sample">Ink color</button><button id="screenDrop">Canvas pixel</button></div>
   <small id="colorHint">Drag the ring for hue and the square for saturation and brightness.</small>
  </div>
@@ -77,8 +92,9 @@
  <button id="fullscreen" title="Enter fullscreen" data-i="fullscreen"></button>
 </div>
 <div class="bar view"><button id="openCamera" data-i="camera" title="Camera">Camera</button><button id="aids" data-i="assist" title="Drawing assists">Assist</button><button id="smoothQuick" title="Toggle stabilization or drag vertically">0%</button><button id="home" data-i="frame" title="Reset view"></button><button id="grid" data-i="grid" title="Floor grid"></button><button id="projection" data-i="cube" title="Toggle projection"></button></div></div>
-<div class="bar bottom"><button id="finger" data-i="finger" title="Finger drawing">Finger draw</button><em></em><button id="surface" data-i="plane">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button>
-<div id="guideTools" hidden><button id="bend">Bend</button><button id="loft">Loft</button><button id="shapes" data-i="cube">Shapes</button></div>
+<button class="bar" id="finger" data-i="finger" title="Finger drawing · Hold for temporary ink or drag to move"></button>
+<div class="bar bottom"><button id="guide" data-i="guide" title="Draw a curved guide"></button><button id="surface" data-i="plane" title="Guide options">Add guide</button><button id="close" title="Close guide" data-i="x" hidden></button>
+<div id="guideTools" hidden><button id="bend" data-i="bend" title="Bend guide"></button><button id="loft" data-i="loft" title="Loft"></button><button id="shapes" data-i="cube" title="Primitive shapes"></button></div>
 <div id="guideActions" hidden><button id="cancelGuide">Cancel</button><button id="doneGuide">Done</button></div>
 <div id="liqActions" hidden>
  <button id="liqSwitch">Transform</button><em></em><button id="liqReset">Undo all</button>
@@ -217,7 +233,7 @@
 </aside>
 <div id="camStats" class="bar" hidden></div>
 <aside class="bar" id="stagePanel" hidden aria-label="Stage">
- <div class="studioHead"><b>Stage</b><button id="importMesh" hidden data-i="plus">Model</button><button id="importImage" hidden data-i="plus">Image</button><button id="newGroup" data-i="plus" title="Add group"></button><button id="closeStage" data-i="x" title="Close Stage"></button></div>
+ <div class="studioHead"><b>Stage</b><button id="importMesh" hidden data-i="plus">Model</button><button id="importImage" hidden data-i="plus">Image</button><button id="newGroup" data-i="plus" title="Add group"></button><button id="stageRender" title="Toggle rendering" data-i="cube"></button><button id="closeStage" data-i="x" title="Close Stage"></button></div>
  <nav id="stageTabs"><button>Groups</button><button>Resources</button><button>Environment</button></nav>
  <div id="rows"></div>
  <div id="groupActions"></div>
@@ -273,21 +289,24 @@
 <p><strong>Environment</strong><br>Open Stage → Environment. Set a color or photo in World. In Lighting, drag the sphere to aim the sun at Shaded strokes. Effects includes glow, depth of field, grain and pixelation. Turn Rendering off for a simpler preview. Export image → Scene background includes the effects.</p>
 <p><strong>Camera</strong><br>Tap Camera below the compass. Drag to orbit, pan, zoom or change the lens. Choose a standard angle, or pick a stroke or floor point as your orbit center. Saved views → Save view captures the current camera. Tap a thumbnail to recall it. Use Play to preview a sequence. Close Camera to draw.</p>
 <p>With Finger draw off, hold one finger on ink or the floor to pin. Double-tap one finger to snap. Drag three fingers up for a wider lens, down for a longer one. Double-tap three fingers to change projection.</p>
-<p><strong>Export 3D model</strong><br>Tap the project name → Export 3D model. Choose GLB for vertex colors, transparency and materials. For OBJ with materials, unzip the ZIP and keep model.obj beside model.mtl. Only visible Stage groups export. Use Solo to export a single group. Cutout strokes can be exported as solid meshes for manual subtraction.</p>
-<p><strong>Export image</strong><br>Frame your drawing, tap the project name and choose Export image. Current view keeps your framing. Other ratios crop around the center. For a transparent background choose PNG. Enable visible 3D images only if you want to include reference planes. Use Export project for an editable backup.</p>
+<p><strong>Export 3D model</strong><br>Tap the top-left menu → Export 3D model. Choose GLB for vertex colors, transparency and materials. For OBJ with materials, unzip the ZIP and keep model.obj beside model.mtl. Only visible Stage groups export. Use Solo to export a single group. Cutout strokes can be exported as solid meshes for manual subtraction.</p>
+<p><strong>Export image</strong><br>Frame your drawing, tap the top-left menu and choose Export image. Current view keeps your framing. Other ratios crop around the center. For a transparent background choose PNG. Enable visible 3D images only if you want to include reference planes. Use Export project for an editable backup.</p>
 <p><strong>Lighten strokes</strong><br>Choose Lighten from a project menu or mark groups in Stage and tap Lighten. Adjust simplification, orbit and hold Compare to inspect the original. Apply supports Undo. Save copy keeps the original project. Hidden groups and Taper strokes are protected.</p>
 <p><strong>Trace a 3D model</strong><br>Choose Stage → Resources → + Model. Import a static OBJ or GLB, then move, rotate or scale it with the pad. Done starts tracing the closest face. Orbit with a finger to reach other sides. Tap × to stop tracing. Hide or remove the model in Resources to see your ink alone. Strokes stay in place when you move a model.</p>
 <p><strong>Image references</strong><br>Open Stage → Resources → + Image. Choose a photo and use the pad to position it. Done activates tracing inside its edges. The bottom × stops tracing and restores the previous guide. In Resources, choose View, Hide or Board, or tap Place to adjust the plane. Image opacity is separate from pen opacity. Each sketch holds two images. Backups include both.</p>
+<p><strong>Library</strong><br>Tap the green + to start a sketch. Hold a thumbnail or tap ••• for its actions. Tap Home in the header to return to all projects.</p>
+<p><strong>Workspace</strong><br>Home and the system menu sit at top left. The top right tools are Draw, Erase, Select, Mirror, Reference board and Stage. Tap Draw, Erase or Select again to change mode. Hold Mirror for axis choices. Open the menu and choose Hide interface, or press U. The lower-left menu button brings the controls back.</p>
+<p><strong>Brush shortcuts</strong><br>Drag vertically on the brush tip, width or opacity in the left rail. Tap for detailed controls. Use the arrow above the rail for presets, then + to save. Undo and redo sit below the rail. Drag the hand button to move it, tap to toggle finger drawing, or hold it while drawing with a second finger.</p>
 <p><strong>Fullscreen and camera lock</strong><br>Tap the four corners in the library or below XYZ to enter or exit fullscreen. Tap the padlock below XYZ to hold the camera steady. While tracing a guide, tap it with another finger before lifting the pen to keep this view. Draw with your pen or turn on Finger draw. Tap the padlock again to navigate. Opening a drawing unlocks its camera.</p>
 <p><strong>Drawing assists</strong><br>Tap Assist on the right. Try stabilization in the scratch area. Tap the percentage shortcut to toggle or drag vertically to adjust. Tap the active Pen again for correction. Draw a line, arc or loop, or hold still before dragging a circle. Pause at a line or arc’s end to adjust it before lifting. Correction also applies to profiles and Bend.</p>
 <p>Choose mirror axes in Assist. Shift+X toggles symmetry. Use the mirror button in Select to reflect existing strokes. Copies are independent after drawing.</p>
 <p><strong>Stage</strong><br>Tap the stack icon. Tap a group to draw there, + to insert above it, or double-tap its name to rename. Tap the eye to hide, hold it to isolate, then hold again to restore visibility. Drag the handle to reorder. Hold a name or check several rows to merge, copy or delete. Select strokes on the canvas and tap the arrow beside their destination.</p>
-<p><strong>Color and pressure</strong><br>Tap the rainbow swatch for the color wheel. Drag the ring for hue and the square for saturation and brightness. Hold the swatch and drag right or up to add saturation or brightness. Ink color samples pigment from the active group. Canvas pixel samples the rendered view. Drag and release to sample. The rail pipette copies a whole brush. In Brush → Pen pressure, choose Color or Size + opacity + color. Tap Pressure colors to edit Light and Firm.</p>
+<p><strong>Color and pressure</strong><br>Tap the color swatch for the color wheel. Drag the ring for hue and the square for saturation and brightness. Hold the swatch and drag right or up to add saturation or brightness. Ink color samples pigment from the active group. Canvas pixel samples the rendered view. Drag and release to sample. The rail pipette copies a whole brush. In Brush → Pen pressure, choose Color or Size + opacity + color. Tap Pressure colors to edit Light and Firm.</p>
 <p><strong>Brush studio</strong><br>Tap the brush at the top of the left rail. Choose a profile, width, opacity and pen response. Material controls shading, glow, cutouts and patterns. Save named presets per project. Tap the pipette and touch a stroke to reuse its brush.</p>
 <p><strong>Advanced guides</strong><br>Tap Guide and choose a tool at the bottom. Bend an existing sheet by tracing an arc from the orange edge. Change direction or strength, then tap Done. Repeat for another bend. Loft connects two or more ink strokes picked in order. Adjust tension before applying.</p>
 <p>Shapes start at the world origin. Pick a cube, pyramid, sphere or open tube, adjust segments and use the transform pad to position it. Orbit with a finger to inspect the preview. Done replaces the current guide. Cancel keeps it. Existing ink stays in place.</p>
 <p>Drag × left or right to change opacity. A guide at 0% still catches ink. Slide × up to save, or tap to close.</p>
-<p>Choose Select and hold the pen on a sheet, or tap the guide name → Edit guide. Adjust opacity or use Move, Rotate and Scale. Done changes the guide only. Existing ink stays put.</p>
+<p>Choose Select and hold the pen on a sheet, or tap the bottom plane icon → Edit guide. Adjust opacity or use Move, Rotate and Scale. Done changes the guide only. Existing ink stays put.</p>
 <p>Stage → Resources holds up to 12 saved surfaces. Edit changes the saved surface. Use loads a separate working copy. Rename, duplicate, reorder or remove saved guides here.</p>
 <p><strong>Liquify</strong><br>Select ink and tap Liquify below. Push follows your drag, Pinch gathers points toward the center, and Comb smooths uneven strokes. Size sets the diameter on screen. Range sets the full-strength area. Drag the pen to preview. Hold Compare to see the original. Undo steps back one pass and Undo all resets the session. Transform switches to the pad. Apply saves the result and returns to Pen. × discards it.</p>
 <p><strong>Restyle</strong><br>Select ink and tap Restyle. Extend the selection to matching visible strokes before editing. Set a color, thickness, opacity, brush, material or preset. Mixed values stay different until you change them. Hold Compare to see the original. Apply keeps the strokes selected. Tap Clear to see the finished colors.</p>
@@ -299,6 +318,6 @@
 <p><strong>Move around</strong><br>Drag one finger to orbit. Slide two to pan or pinch to zoom. Double-tap to snap. Hold on ink or the grid to pin the pivot. Double-tap with three fingers to switch projection, or drag three fingers vertically to adjust focal length. With Finger draw on, use two fingers for pan and zoom. Right-drag or Shift-drag orbits, middle-drag pans and the wheel zooms.</p>
 <p><strong>Make a curved guide</strong><br>Choose Guide and trace a profile. The camera turns to reveal the sheet. Use Pen to draw on either side. Close it with × to leave the marks in space. Add another surface from the bottom bar.</p>
 <p><strong>Edit</strong><br>Tap Erase to cut through stroke centers. Tap it again or press E to switch to Vacuum and remove whole strokes. Drag Size to change the ring diameter. A guide shields ink behind it. Close it to reach those strokes. Undo restores one sweep. Tap the width number to adjust it. Toggle the nib for pressure. P / G / E switch tools. Ctrl+Z undoes and Ctrl+Shift+Z redoes.</p>
-<p><strong>Project backups</strong><br>Tap the project name → Export project. Keep the .arcline.json file somewhere safe. Import project opens an editable copy with the strokes, guide and view. Undo history stays in the current session.</p>
+<p><strong>Project backups</strong><br>Tap the top-left menu → Export project. Keep the .arcline.json file somewhere safe. Import project opens an editable copy with the strokes, guide and view. Undo history stays in the current session.</p>
 <p id="offline"></p></dialog>
 <script type="module" src="./app.js"></script></body></html>
