@@ -1,3 +1,4 @@
+import {testGuideEdit} from './test-guide-edit.mjs'
 import {testGizmo} from './test-gizmo.mjs'
 import {testColor} from './test-color.mjs'
 import {testMesh} from './test-mesh.mjs'
@@ -832,6 +833,7 @@ await testCamera(page,restore,read,backup)
 await testRestyle(page,restore,read,backup)
 await testColor(page,restore,read,backup)
 await testGizmo(page,restore,read)
+await testGuideEdit(page,restore,read,backup)
 assert.deepEqual(errors,[])
 // Simulate an existing installation without touching a real user profile.
 const legacy=await browser.newPage()

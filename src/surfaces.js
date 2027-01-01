@@ -37,6 +37,10 @@ function grid(rows){
 }
 
 export function geometryFor(g){
+ const geo=baseGeometry(g)
+ return g.pose?geo.applyMatrix4(new Matrix4().fromArray(g.pose)):geo
+}
+function baseGeometry(g){
  if(g.pos)return mesh(g.pos,g.uv,g.ids)
  if(g.matrix){
   const n=g.segments,s=g.size,r=s/2
@@ -113,6 +117,10 @@ export function bendBase(guide,camera,vertical){
   const rail=resample(guide.points.map(p=>new V(...p)),129)
   const offset=new V(0,0,guide.h*.4).applyQuaternion(new Quaternion().fromArray(guide.q))
   ;({pos,uv,ids}=grid(Array.from({length:33},(_,i)=>rail.map(p=>p.clone().addScaledVector(offset,i/16-1)))))
+  if(guide.pose){
+   const matrix=new Matrix4().fromArray(guide.pose),p=new V()
+   for(let i=0;i<pos.length;i+=3)p.fromArray(pos,i).applyMatrix4(matrix).toArray(pos,i)
+  }
  }else{
   const geo=geometryFor(guide)
   pos=Array.from(geo.attributes.position.array)

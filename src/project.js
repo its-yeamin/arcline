@@ -127,6 +127,21 @@ function validateGuide(guide){
   if(kind==='Curve')requireValid(Array.isArray(points)&&points.length>=2&&points.length<=100000&&points.every(v=>vector(v)))
   sheet={kind,center,q,w,h,points:kind==='Curve'?points:undefined}
  }
+ if(sheet){
+  const {opacity,pose,name}=guide
+  if(opacity!==undefined){
+   requireValid(Number.isInteger(opacity)&&opacity>=0&&opacity<=95)
+   sheet.opacity=opacity
+  }
+  if(name!==undefined){
+   requireValid(typeof name==='string'&&name.trim()&&name.length<=64)
+   sheet.name=name
+  }
+  if(pose!==undefined){
+   requireValid(!sheet.matrix&&vector(pose,16)&&pose[3]===0&&pose[7]===0&&pose[11]===0&&pose[15]===1)
+   sheet.pose=pose
+  }
+ }
  return sheet
 }
 

@@ -40,7 +40,7 @@ function dragHandle(b,index,reorder){
   }
  }
 }
-export function stagePanel({environment,modelAction,state,edit,activate,toast,pick,saveGuide,useGuide,hideBrush,imageAction}){
+export function stagePanel({environment,modelAction,state,edit,activate,toast,pick,editGuide,saveGuide,useGuide,hideBrush,imageAction}){
  const panel=$('stagePanel'),rows=$('rows'),actions=$('groupActions'),tabs=[...$('stageTabs').children]
  const marked=new Set()
  let tab=0,last=null
@@ -106,10 +106,31 @@ export function stagePanel({environment,modelAction,state,edit,activate,toast,pi
     card.append(header,modes,label);rows.append(card)
    }
    }
-   if(doc.guide)rows.append(button('Save '+doc.guide.kind+' guide',saveGuide))
-   for(const [i,g] of (doc.surfaces||[]).entries()){
-    const row=document.createElement('div')
-    row.append(button('Use '+(i+1)+' · '+g.kind,()=>useGuide(g)),button('',()=>edit({surfaces:doc.surfaces.filter(v=>v!==g)}),'Remove saved guide','trash'))
+   const sheets=doc.surfaces||[]
+   if(doc.guide)rows.append(button('Edit guide',()=>editGuide()),button('Save '+doc.guide.kind+' guide',saveGuide))
+   if(sheets.length){
+    const heading=document.createElement('h4')
+    heading.textContent='Saved surfaces · '+sheets.length+'/12'
+    rows.append(heading)
+   }
+   for(const [i,g] of sheets.entries()){
+    const row=document.createElement('article'),name=g.name||g.kind
+    row.className='surfaceRow'
+    const use=button('Use '+(i+1)+' · '+name,()=>useGuide(g))
+    hold(use,()=>editGuide(i))
+    function rename(){
+     const value=prompt('Surface name',name)?.trim().slice(0,64)
+     if(value&&value!==name)edit({surfaces:sheets.map((v,k)=>k===i?{...v,name:value}:v)})
+    }
+    function move(step){
+     const surfaces=sheets.slice()
+     surfaces.splice(i+step,0,...surfaces.splice(i,1))
+     edit({surfaces})
+    }
+    const copy=button('Duplicate',()=>edit({surfaces:[...sheets,{...g,name:name.slice(0,59)+' copy'}]}))
+    const up=button('↑',()=>move(-1),'Move surface up'),down=button('↓',()=>move(1),'Move surface down')
+    up.disabled=i===0;down.disabled=i===sheets.length-1;copy.disabled=sheets.length>=12
+    row.append(use,button('Edit',()=>editGuide(i)),button('',()=>edit({surfaces:sheets.filter((_,k)=>k!==i)}),'Remove saved guide','trash'),button('Rename',rename),copy,up,down)
     rows.append(row)
    }
    if(!doc.images?.length&&!doc.models?.length)rows.append('Add a photo or a static OBJ or GLB to trace in 3D. Models use geometry and colors only.')

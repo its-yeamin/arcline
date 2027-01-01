@@ -582,3 +582,9 @@ dialog::backdrop{background:#22354b55}
 .transformHead :is(#snapEdit,#toggleGizmo){padding:0 7px}
 .transformHead #count{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 @media(max-height:510px){.transformHead :is(#snapEdit,#toggleGizmo){height:30px}}
+#close{touch-action:none}
+#guideTitle{overflow-wrap:anywhere}
+#rows h4{margin:14px 6px 6px}
+.surfaceRow{display:grid;grid-template-columns:1fr 1fr 42px 42px;gap:2px;border-top:1px solid #8794a733;padding:5px 0}
+#rows .surfaceRow button{min-width:0;font-size:12px;padding:0 3px}
+#rows .surfaceRow button:first-child{grid-column:span 2;display:block;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}

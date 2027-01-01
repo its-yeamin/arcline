@@ -11,6 +11,7 @@ import {aidPanel} from './aid-panel.js'
 import {stabilize,track,corrected,reflections} from './assist.js'
 import {grouped,visible,shown} from './groups.js'
 import {worldPanel} from './environment.js'
+import {guideEditor,guideGestures} from './guide-edit.js'
 import {stagePanel} from './stage.js'
 import {studio} from './studio.js'
 import {stroke,point} from './brush.js'
@@ -58,7 +59,7 @@ const stage=stagePanel({environment,modelAction,
  state:()=>({doc,selected}),toast,edit,
  activate(change){doc={...doc,...change};draw();save()},
  pick(lines){setTool('select');choose(new Set(lines))},
- saveGuide:keepGuide,useGuide:guide=>{if(tracing())return traceWarning();edit({guide});setTool('pen')},
+ editGuide,saveGuide:keepGuide,useGuide:guide=>{if(session)return;if(tracing())return traceWarning();edit({guide});setTool('pen')},
  hideBrush:()=>brushes.hide()
 })
 const aids=aidPanel(toast,()=>{stage.close();brushes.hide()},S.flashAxes)
@@ -439,7 +440,7 @@ function startGuide(kind){
   session=builder(kind,{...doc,strokes:ink},controls,guide=>{
    session=null
    setTool('pen')
-   if(guide)edit({guide})
+   if(guide)edit({guide:kind==='Bend'&&doc.guide.opacity!==undefined?{...guide,opacity:doc.guide.opacity}:guide})
    else draw()
   },toast)
  }catch(err){
@@ -447,7 +448,23 @@ function startGuide(kind){
  }
 }
 const primitiveItems=shapes.map(k=>[k,()=>startGuide(k)])
+function editGuide(index=-1){
+ if(session||draft||gesture)return
+ if(tracing())return traceWarning()
+ const source=index<0?doc.guide:doc.surfaces[index]
+ if(!source)return
+ stage.close();aids.hide();brushes.hide();setTool('pen')
+ session=guideEditor(source,index>=0,controls,result=>{
+  session=null
+  if(!result||result===source)draw()
+  else if(index<0)edit({guide:result})
+  else edit({surfaces:doc.surfaces.map((g,i)=>i===index?result:g)})
+ })
+}
+guideGestures(()=>!session&&!draft&&!gesture&&!tracing()?doc?.guide:null,guide=>edit({guide}),keepGuide,toast)
 function keepGuide(){
+ if(!doc.guide||session||draft)return
+ if(tracing())return traceWarning()
  const surfaces=doc.surfaces||[]
  if(surfaces.length>=12){toast('Remove a saved guide first. Each sketch holds 12.');return}
  edit({surfaces:[...surfaces,doc.guide],guide:null})
@@ -455,10 +472,10 @@ function keepGuide(){
  toast('Guide saved · Find it under Add guide')
 }
 function listGuides(){
- popup('surface',doc.surfaces.map((guide,i)=>[String(i+1)+' · '+guide.kind,()=>{
+ popup('surface',doc.surfaces.map((guide,i)=>[String(i+1)+' · '+(guide.name||guide.kind),()=>{
   popup('surface',[
    ['Use '+guide.kind+' guide',()=>{edit({guide});setTool('pen')}],
-   ['Remove saved guide',()=>{edit({surfaces:doc.surfaces.filter((_,k)=>k!==i)});toast('Removed · Undo to restore')}]
+   ['Edit saved guide',()=>editGuide(i)],['Remove saved guide',()=>{edit({surfaces:doc.surfaces.filter((_,k)=>k!==i)});toast('Removed · Undo to restore')}]
   ])
  }]))
 }
@@ -467,7 +484,7 @@ $('loft').onclick=()=>startGuide('Loft')
 $('shapes').onclick=()=>popup('shapes',primitiveItems)
 $('surface').onclick=()=>tracing()?stage.resources():popup('surface',[
  ['Import image',()=>imageAction('import')],['Import model',()=>modelAction('import')],
- ...(doc.guide?[['Save guide',keepGuide]]:[]),
+ ...(doc.guide?[['Edit guide',()=>editGuide()],['Save guide',keepGuide]]:[]),
  ...(doc.surfaces?.length?[['Saved guides ('+doc.surfaces.length+')',listGuides]]:[]),
  ['View-facing plane',()=>place('Plane')],['Draw a curved guide',()=>setTool('guide')],
  ['Bend',()=>startGuide('Bend')],['Loft',()=>startGuide('Loft')],...primitiveItems,['Free ink at view depth',closeGuide]])
@@ -520,6 +537,7 @@ function sample(e){
   d.prev={x,y};return
  }
  if(d.pick){
+  if(d.hold&&Math.hypot(x-d.hold.x,y-d.hold.y)>8)d.hold=null
   const steps=d.prev?Math.max(1,Math.ceil(Math.hypot(x-d.prev.x,y-d.prev.y)/6)):1
   for(let i=1;i<=steps;i++){
    const s=d.pick(x+((d.prev?.x??x)-x)*(1-i/steps),y+((d.prev?.y??y)-y)*(1-i/steps))
@@ -707,6 +725,14 @@ canvas.onpointerdown=e=>{
  }
  if(selecting()&&draft.tool!=='erase'){
   draft.pick=S.picker(ink);draft.working=new Set(selected)
+  if(tool==='select'&&doc.guide&&!tracing()&&S.hit(x,y)){
+   const d=draft
+   d.hold={x,y}
+   setTimeout(()=>{
+    if(draft!==d||!d.hold)return
+    draft=null;touches.delete(id);choose(selected);editGuide()
+   },520)
+  }
  }
  sample(e);preview()
 }

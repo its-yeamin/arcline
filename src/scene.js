@@ -428,7 +428,12 @@ export function moveSheet(matrix){
  sheet.matrixWorldNeedsUpdate=true
  render()
 }
-export function showGuide(g,weights=null){
+export function guideOpacity(value){
+ if(!sheet)return
+ sheet.material.uniforms.alpha.value=value/100
+ render()
+}
+export function showGuide(g,weights=null,editing=false){
  if(sheet){scene.remove(sheet);sheet.traverse(o=>{o.geometry.dispose();o.material.dispose()});sheet=null}
  render();if(!g)return
  const geom=geometryFor(g)
@@ -437,14 +442,15 @@ export function showGuide(g,weights=null){
  const cols=g.matrix?g.segments:g.kind==='Sphere'?24:g.kind==='Plane'?Math.max(4,Math.round(12*g.w/g.h)):12
  const rows=g.kind==='Cube'?g.segments:12
  const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,
- uniforms:{scale:{value:new T.Vector2(cols,rows)}},
+ uniforms:{scale:{value:new T.Vector2(cols,rows)},alpha:{value:(g.opacity??9)/100},editing:{value:editing}},
  vertexShader:'attribute float progress;varying float start;varying vec2 v;void main(){start=progress;v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying float start;varying vec2 v;uniform vec2 scale;
+ fragmentShader:`varying float start;varying vec2 v;uniform vec2 scale;uniform float alpha;uniform bool editing;
  void main(){vec2 t=v*scale; vec2 grid=abs(fract(t-.5)-.5)/max(fwidth(t),vec2(.0001));
  float l=1.-smoothstep(.0,1.,min(grid.x,grid.y));
  vec2 e=min(v,1.-v)/max(fwidth(v),vec2(.00001));
  float edge=1.-smoothstep(.4,1.8,min(e.x,e.y));
- gl_FragColor=start<max(.012,2.*fwidth(start))?vec4(1.,.38,.05,.97):vec4(.15,.61,.8,.085+.19*l+.45*edge);}`})
+ gl_FragColor=start<max(.012,2.*fwidth(start))?vec4(1.,.38,.05,.97):vec4(editing?vec3(.05,.75,.39):vec3(.15,.61,.8),
+ min(.98,alpha+(.19*l+.45*edge)*min(1.,alpha/.09)+(editing?.8*edge:0.)));}`})
  sheet=new T.Mesh(geom,mat)
  sheet.updateMatrixWorld();scene.add(sheet)
 }

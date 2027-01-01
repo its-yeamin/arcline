@@ -30,6 +30,8 @@ export async function testLiquify(page,restore,read){
  }
  const mode=m=>page.selectOption('#liqMode',m)
  const clip=async()=>{
+  // Capture the baseline after the preview render reaches the compositor.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
   await page.waitForTimeout(100)
   return page.screenshot({clip:{x:390,y:220,width:420,height:240}})
  }

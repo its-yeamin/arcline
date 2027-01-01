@@ -12,6 +12,8 @@ export async function testGizmo(page,restore,read){
  const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:type==='Cancel'||type==='End'?[]:[{x,y,id:1}]})
  const pen=(type,x,y)=>cdp.send('Input.dispatchMouseEvent',{type:'mouse'+type,x,y,pointerType:'pen',button:'left',buttons:type==='Released'?0:1})
  async function tip(axis){
+  // Mode changes replace the SVG handles on the next animation frame.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
   const pos=await page.locator('#gizmo [data-handle="'+axis+'"] .grabTip').boundingBox()
   return [pos.x+pos.width/2,pos.y+pos.height/2]
  }
