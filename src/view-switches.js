@@ -9,7 +9,7 @@ function toggle(button,on,label,path){
  icon(button)
 }
 
-export function viewSwitches(toast,resetNavigation){
+export function viewSwitches(toast,drawingGuide,resetNavigation){
  const screens=[$('fullscreen'),$('libraryFullscreen')],lock=$('viewLock')
  let locked=false
  function sync(){
@@ -34,10 +34,24 @@ export function viewSwitches(toast,resetNavigation){
   for(const id of ['openCamera','home','projection'])$(id).disabled=value
   $('axis').setAttribute('aria-disabled',String(value))
  }
- lock.onclick=()=>{
+ function toggleLock(){
   resetNavigation()
   setLock(!locked)
-  toast(locked?'Camera locked · Tap the padlock to navigate':'Camera unlocked')
+  toast(locked?(drawingGuide()?'Guide view locked · Keep drawing':'Camera locked · Tap the padlock to navigate'):'Camera unlocked')
+ }
+ // Secondary touches may never generate a click. Lock immediately so a
+ // pen lift while the button is still held cannot trigger automatic orbit.
+ let handled=false
+ lock.onpointerdown=e=>{
+  handled=e.pointerType==='touch'&&drawingGuide()
+  if(handled){
+   e.preventDefault()
+   toggleLock()
+  }
+ }
+ lock.onclick=e=>{
+  if(!handled||!e.detail)toggleLock()
+  handled=false
  }
 
  // One same-page step absorbs an accidental Back. Leave the next Back

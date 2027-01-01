@@ -75,9 +75,11 @@ $('reflect').onclick=()=>{
  if(!copies.length)return toast('Selection lies on the mirror plane')
  edit({strokes:doc.strokes.concat(copies)},new Set(copies))
 }
-const viewTools=viewSwitches(toast,()=>{
+const drawingGuide=()=>draft?.tool==='guide'
+const viewTools=viewSwitches(toast,drawingGuide,()=>{
  gesture=lastTap=lastTriple=null
- touches.clear()
+ // Keep tracking the drawing finger when a second finger toggles the lock.
+ for(const id of touches.keys())if(id!==draft?.id)touches.delete(id)
 })
 const controls=controller({
  placement:()=>session?.placement?.(),
@@ -243,7 +245,8 @@ function popup(anchor,items){
  menu.scrollTop=0
 }
 document.addEventListener('pointerdown',e=>{
- if(controls.busy()||(draft&&e.target!==canvas)||(gesture&&e.target.closest?.('#gizmo'))){e.preventDefault();e.stopPropagation();return}
+ const guideLock=drawingGuide()&&e.target.closest?.('#viewLock')
+ if(controls.busy()||(draft&&e.target!==canvas&&!guideLock)||(gesture&&e.target.closest?.('#gizmo'))){e.preventDefault();e.stopPropagation();return}
  if(!menu.contains(e.target))menu.hidden=true
 },true)
 $('files').onclick=()=>popup('files',[

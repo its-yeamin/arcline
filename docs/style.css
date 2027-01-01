@@ -234,7 +234,8 @@ dialog::backdrop{background:#22354b55}
  .building #right #axis{width:52px;height:52px}
 }
 @media(max-height:500px){
- .building #right{display:none}
+ .building #right{display:flex;top:8px}
+ .building #right :is(.view,#axis){display:none}
  #builder{max-height:calc(100dvh - 92px);overflow:auto}
 }
 /* Brush studio */
@@ -610,8 +611,10 @@ dialog::backdrop{background:#22354b55}
 #lightCompare{touch-action:none}
 #lightCompare.on{background:#ffede7}
 #lightApply{background:var(--ink);color:white}
-#viewSwitches{position:static;gap:2px;padding:4px}
-#viewSwitches button,#libraryFullscreen{height:44px;width:44px;padding:0}
+#viewSwitches{position:static;gap:3px;padding:3px;border-radius:13px}
+#viewSwitches button,#libraryFullscreen{height:32px;min-width:32px;width:32px;padding:0;border-radius:10px}
+#viewSwitches svg,#libraryFullscreen svg{width:16px;height:16px}
+#viewLock{touch-action:none}
 #libraryFullscreen{background:white;border:1px solid #dfe5ec}
 #viewLock.on{background:var(--ink);color:white}
 #axis[aria-disabled=true]{cursor:default}

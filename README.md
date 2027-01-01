@@ -24,7 +24,7 @@ A WebAssembly pass preserves endpoints and exact XYZ centerline bounds, tests de
 
 - Tap the four-corner button in the library or below the XYZ compass in the editor. Tap again to leave fullscreen. The browser controls system bars and may use Back to leave fullscreen. While editing, one same-page history step keeps the drawing open on an accidental browser Back. Another Back can leave Arcline. Touching the canvas re-arms this step. Use the house to return to the library.
 - Frame your drawing, then tap the open padlock under XYZ. A dark padlock holds the camera steady. Orbit, zoom, pan, lens gestures, pivot picking, view snapping, reset and projection changes are blocked. S Pen drawing and optional Finger draw still work. Tap again to unlock. Opening a project starts unlocked.
-- A locked camera also prevents automatic orbit after tracing a curved profile. Unlock and orbit to see that sheet from the side. New planes cover 125% of the viewport in each dimension at creation. Curved guides extend in both depth directions from your profile, each side spanning 80% of the longer viewport dimension at target depth. Existing sheets retain their original sizes.
+- You can also tap the lock with another finger while drawing a guide with the pen or Finger draw. Lock before lifting the tip to prevent automatic orbit after tracing a curved profile. Unlock and orbit to see that sheet from the side. New planes cover 125% of the viewport in each dimension at creation. Curved guides extend in both depth directions from your profile, each side spanning 80% of the longer viewport dimension at target depth. Existing sheets retain their original sizes.
 
 ## Camera and saved views
 
