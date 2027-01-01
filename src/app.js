@@ -1,4 +1,5 @@
 import {magnify,hideLens} from './color.js'
+import {viewSwitches} from './view-switches.js'
 import {lighten} from './lighten.js'
 import {restyle} from './restyle.js'
 import {importMesh,maxModels,maxFaces} from './import-mesh.js'
@@ -74,6 +75,10 @@ $('reflect').onclick=()=>{
  if(!copies.length)return toast('Selection lies on the mirror plane')
  edit({strokes:doc.strokes.concat(copies)},new Set(copies))
 }
+const viewTools=viewSwitches(toast,()=>{
+ gesture=lastTap=lastTriple=null
+ touches.clear()
+})
 const controls=controller({
  placement:()=>session?.placement?.(),
  begin:()=>!draft&&!gesture&&selecting()?(session?.liquid?session.selection():selected):null,
@@ -210,6 +215,7 @@ function enter(info,data){
  rig.resetProject();lastTriple=lastTap=null;cancel();saving++;selected=new Set()
  item=info;current=info.name;history=[];future=[];stage.close();aids.reset();doc=grouped(data);brushes.init(data)
  $('library').hidden=true;$('editor').hidden=false
+ viewTools.enter()
  S.environment(data.environment);S.restore(data.camera)
  $('name').textContent=current;setTool('pen');draw()
  $('saved').textContent=db?'Saved locally':'Session only'
@@ -221,7 +227,7 @@ async function goHome(){
  if(await save()){
   stage.close();ink=[];doc=null;current=null;history=[];future=[];selected=new Set()
   S.environment();S.paint([]);S.showGuide(null);S.showImages();S.showModels();showBoard()
-  lib.show()
+  lib.show();viewTools.leave()
  }
 }
 $('backHome').onclick=goHome
@@ -514,7 +520,7 @@ function place(kind){edit({guide:S.makeGuide(kind)});setTool('pen')}
 function closeGuide(){if(doc.guide)edit({guide:null});setTool('pen');toast('Free ink · strokes land at orbit depth')}
 $('close').onclick=()=>tracing()?.mesh?modelAction('view',doc.models.indexOf(tracing())):tracing()?imageAction('view',doc.images.indexOf(tracing())):closeGuide()
 $('home').onclick=rig.reset
-$('axis').onclick=()=>{S.snap();save()}
+$('axis').onclick=()=>{if(!viewTools.locked){S.snap();save()}}
 $('grid').onclick=environment.grid
 $('grid').classList.add('on')
 $('projection').onclick=()=>rig.projection()
@@ -674,6 +680,7 @@ function commit(){
  if(points.length<2){toast('Trace a longer profile');return}
  edit({guide:S.makeGuide('Curve',points)});setTool('pen')
  const a=points[0],b=points.at(-1)
+ if(viewTools.locked){toast('Guide ready · Unlock the camera to orbit the sheet');return}
  S.orbit(-105,Math.abs(a[1]-b[1])<.45?85:35);save();toast('Guide ready · Draw on the blue sheet');return
  }
  if(!d.lines.length){toast(tracing()?.mesh?'Draw on a model face':tracing()?'Trace inside the image border':'Outside the guide · Draw on the blue area');return}
@@ -702,6 +709,13 @@ canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
  const x=e.clientX,y=e.clientY,id=e.pointerId
  if(!draft&&!gesture&&environment.sample(x,y))return
+ // A lock blocks navigation at gesture start, including pinch, long-press
+ // pivot, triple taps and mouse drags. Tool input still follows Finger draw.
+ if(viewTools.locked){
+  if(session?.solid||session?.styling)return
+  if(e.pointerType==='touch'&&(touches.size||(!finger&&!sampling())))return
+  if(e.pointerType==='mouse'&&(e.button!==0||e.shiftKey))return
+ }
  rig.pause(true)
  canvas.setPointerCapture(id)
  if(e.pointerType==='touch'){
@@ -830,7 +844,7 @@ canvas.onpointerup=e=>{
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{
  if(draft?.id===e.pointerId||gesture?.id===e.pointerId||touches.has(e.pointerId))cancel()
 }
-canvas.onwheel=e=>{e.preventDefault();if(!draft&&!controls.busy()){
+canvas.onwheel=e=>{e.preventDefault();if(!viewTools.locked&&!draft&&!controls.busy()){
  rig.pause();S.panZoom(e.clientX,e.clientY,e.clientX,e.clientY,Math.exp(e.deltaY*.001))
  const project=item
  clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>{if(doc&&item===project)save()},180)

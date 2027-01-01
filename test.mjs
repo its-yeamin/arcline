@@ -1,3 +1,4 @@
+import {testViewSwitches} from './test-view-switches.mjs'
 import {testLighten} from './test-lighten.mjs'
 import {testGuideEdit} from './test-guide-edit.mjs'
 import {testGizmo} from './test-gizmo.mjs'
@@ -836,6 +837,7 @@ await testColor(page,restore,read,backup)
 await testGizmo(page,restore,read)
 await testGuideEdit(page,restore,read,backup)
 await testLighten(page,restore,read,backup)
+await testViewSwitches(page,read)
 assert.deepEqual(errors,[])
 // Simulate an existing installation without touching a real user profile.
 const legacy=await browser.newPage()

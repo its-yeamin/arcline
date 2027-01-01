@@ -454,7 +454,12 @@ export function beginErase(strokes,radius,vacuum){
  return eraser(projected(strokes,0),{radius,vacuum,shield,flat:view.flat,near:camera.near,far:camera.far})
 }
 export function makeGuide(kind,points){
- return {kind,center:view.target.toArray(),q:camera.quaternion.toArray(),w:worldPixel()*innerWidth*.76,h:worldPixel()*innerHeight*.72,points}
+ const pixel=worldPixel()
+ // Curves extrude 0.4h on either side of the drawn profile. Size new
+ // sheets only, so stored guides and their Bend inputs keep their scale.
+ const w=pixel*innerWidth*1.25
+ const h=pixel*(kind==='Curve'?2*Math.max(innerWidth,innerHeight):1.25*innerHeight)
+ return {kind,center:view.target.toArray(),q:camera.quaternion.toArray(),w,h,points}
 }
 export function sheetPivot(){
  sheet.geometry.computeBoundingBox()

@@ -610,3 +610,17 @@ dialog::backdrop{background:#22354b55}
 #lightCompare{touch-action:none}
 #lightCompare.on{background:#ffede7}
 #lightApply{background:var(--ink);color:white}
+#viewSwitches{position:static;gap:2px;padding:4px}
+#viewSwitches button,#libraryFullscreen{height:44px;width:44px;padding:0}
+#libraryFullscreen{background:white;border:1px solid #dfe5ec}
+#viewLock.on{background:var(--ink);color:white}
+#axis[aria-disabled=true]{cursor:default}
+#right{gap:7px}
+@media(max-height:650px){#right{top:76px;gap:3px}#axis{width:64px;height:64px}}
+@media(max-width:710px){#right{top:135px}#viewSwitches{gap:0;padding:2px}}
+@media(max-height:500px){
+ #editor:not(.building,.selecting) #right{flex-direction:row;align-items:flex-start}
+ #editor:not(.building,.selecting) #viewSwitches{flex-direction:column}
+ #right .view{max-height:calc(100dvh - 154px);overflow-y:auto}
+ #right .view button{flex-shrink:0}
+}

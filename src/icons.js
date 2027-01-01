@@ -1,4 +1,8 @@
 const paths={
+fullscreen:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+shrink:'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6',
+unlocked:'M6 10V7a5 5 0 0 1 10-1M4 10h16v11H4zM12 14v3',
+locked:'M7 10V7a5 5 0 0 1 10 0v3M4 10h16v11H4zM12 14v3',
 camera:'M3 6h4l2-3h6l2 3h4v14H3zM8 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
 liquify:'M3 7c6 0 5-4 11-4a7 7 0 0 1 0 14c-6 0-5-4-11-4M3 10h11a2 2 0 1 0-2-2M3 17c5 0 6 4 11 4',
 check:'M4 12l5 5L20 6',

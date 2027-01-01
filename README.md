@@ -20,6 +20,12 @@ Open **••• → Lighten** on a project card, or tap the drawing name → **
 
 A WebAssembly pass preserves endpoints and exact XYZ centerline bounds, tests deviation relative to stroke radius, and checks width, opacity and pressure color before dropping samples. Taper strokes keep every sample because their profile depends on the sample index. Triangle counts describe the eight-sided ink geometry before additional rendering passes. Imported models and guides stay unchanged. Counts do not predict frame rate or backup size.
 
+## Fullscreen and camera lock
+
+- Tap the four-corner button in the library or below the XYZ compass in the editor. Tap again to leave fullscreen. The browser controls system bars and may use Back to leave fullscreen. While editing, one same-page history step keeps the drawing open on an accidental browser Back. Another Back can leave Arcline. Touching the canvas re-arms this step. Use the house to return to the library.
+- Frame your drawing, then tap the open padlock under XYZ. A dark padlock holds the camera steady. Orbit, zoom, pan, lens gestures, pivot picking, view snapping, reset and projection changes are blocked. S Pen drawing and optional Finger draw still work. Tap again to unlock. Opening a project starts unlocked.
+- A locked camera also prevents automatic orbit after tracing a curved profile. Unlock and orbit to see that sheet from the side. New planes cover 125% of the viewport in each dimension at creation. Curved guides extend in both depth directions from your profile, each side spanning 80% of the longer viewport dimension at target depth. Existing sheets retain their original sizes.
+
 ## Camera and saved views
 
 Tap **Camera** below the compass. Choose **Orbit**, **Pan**, **Zoom** or **Lens** and drag on the canvas with the S Pen, a finger or a mouse. Drag up to approach or widen the lens and down to retreat or narrow it. Close Camera with × to resume drawing.
