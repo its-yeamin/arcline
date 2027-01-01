@@ -1,7 +1,26 @@
 import * as T from 'three'
 
 // Geometry is batched by pass. No individual material or texture per stroke.
+const uniforms={
+ sunDir:{value:new T.Vector3()},sunLight:{value:new T.Color()},hazeColor:{value:new T.Color()},
+ haze:{value:0},shadowAlpha:{value:.16},haloSize:{value:1},bands:{value:false},lit:{value:true}
+}
+export function illuminate(e,clean=false){
+ const u=uniforms,dir=u.sunDir.value
+ dir.setFromSphericalCoords(1,T.MathUtils.degToRad(90-e.altitude),T.MathUtils.degToRad(e.heading))
+ u.sunLight.value.set(e.tint).multiplyScalar(e.sun/100)
+ u.hazeColor.value.set(e.world)
+ u.haze.value=e.render&&e.fog&&!clean?e.density/100:0
+ u.lit.value=e.render;u.bands.value=e.toon
+ u.shadowAlpha.value=e.opacity/100
+ u.haloSize.value=e.spread/100
+ inkMaterials[2].visible=e.render&&e.shadows&&dir.y>.001&&e.opacity>0&&e.sun>0&&!clean
+ inkMaterials[3].visible=e.render&&e.glow&&!clean
+}
 const vertexShader=`
+ uniform vec3 sunDir;
+ uniform float haloSize;
+ varying float eyeDepth;
  attribute vec3 radial;
  attribute vec4 surface;
  attribute vec4 detail;
@@ -19,16 +38,17 @@ const vertexShader=`
   vec3 p=position;
   local=position;
   #ifdef HALO
-   p+=radial*3.;
+   p+=radial*3.*haloSize;
    direction=normalMatrix*radial;
   #endif
   vec4 world=modelMatrix*vec4(p,1.);
   #ifdef SHADOW
    float drop=max(0.,world.y+1.38);
-   world.xz+=vec2(.45,-.32)*drop;
+   world.xz-=sunDir.xz*drop/max(.035,sunDir.y);
    world.y=-1.38;
   #endif
   vec4 eye=viewMatrix*world;
+  eyeDepth=-eye.z;
   gl_Position=projectionMatrix*eye;
   #ifdef CUTOUT
    // Keep the silhouette fixed but let a flat nib cut through a tube on the same guide.
@@ -38,6 +58,10 @@ const vertexShader=`
   #endif
  }`
 const fragmentShader=`
+ uniform vec3 sunDir,sunLight,hazeColor;
+ uniform bool bands,lit;
+ uniform float shadowAlpha,haze;
+ varying float eyeDepth;
  varying vec3 pigment;
  varying vec3 direction;
  varying vec4 style;
@@ -59,7 +83,7 @@ const fragmentShader=`
   float a=style.x;
   vec3 c=pigment;
   #ifdef SHADOW
-   c=vec3(.035,.07,.12);a*=.16;
+   c=vec3(.035,.07,.12);a*=shadowAlpha;
   #elif defined(HALO)
    // Fade the expanded silhouette continuously instead of stacking hard shells.
    float facing=abs(normalize(direction).z);
@@ -67,12 +91,13 @@ const fragmentShader=`
    c=mix(c,vec3(1.),smoothstep(.96,1.,facing)*.6);
   #else
    float mode=style.y;
-   if(mode>.5&&mode<1.5){
+   if(lit&&mode>.5&&mode<1.5){
     vec3 n=normalize(direction);
-    float diffuse=max(0.,dot(n,normalize(vec3(-.45,1.,.32))));
-    c=c*(.31+.75*diffuse)+vec3(.12)*pow(diffuse,18.);
+    float diffuse=max(0.,dot(n,sunDir));
+    if(bands)diffuse=floor(diffuse*3.+.5)/3.;
+    c=c*.31+sunLight*(c*.75*diffuse+vec3(.12)*pow(diffuse,18.));
    }
-   if(mode>1.5&&mode<2.5)c=mix(c,vec3(1.),.5*params.w);
+   if(lit&&mode>1.5&&mode<2.5)c=mix(c,vec3(1.),.5*params.w);
    if(mode<1.5&&style.z>.5){
     vec3 q=local*6.;
     vec2 uv=vec2(q.x+.52*q.z,q.y-.64*q.z);
@@ -87,11 +112,13 @@ const fragmentShader=`
    }
   #endif
   if(a<.001)discard;
+  float fog=haze*max(eyeDepth,0.);
+  c=mix(hazeColor,c,exp(-fog*fog));
   gl_FragColor=vec4(c,a);
   #include <colorspace_fragment>
  }`
 function material(defines={},extra={}){
- return new T.ShaderMaterial({vertexShader,fragmentShader,vertexColors:true,defines,
+ return new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,vertexColors:true,defines,
   transparent:true,depthWrite:false,side:T.FrontSide,...extra})
 }
 export const inkMaterials=[

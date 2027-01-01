@@ -1,4 +1,6 @@
-import {referenceLayer} from './reference.js'
+import {compositor} from './effects.js'
+import {defaults as baseWorld} from './world.js'
+import {decode,referenceLayer} from './reference.js'
 import {eraser} from './eraser.js'
 import {visible} from './groups.js'
 import {geometryFor} from './surfaces.js'
@@ -127,11 +129,41 @@ export function transformPreview(matrix){
 }
 export function activeCamera(){return camera}
 export function preview(strokes){draft=replace(draft,strokes);render()}
-const floor=new T.GridHelper(80,100,0x829bad,0x99acba)
+const floor=new T.GridHelper(80,80,0x829bad,0x99acba)
 floor.renderOrder=-3
 floor.position.y=-1.38;floor.material.transparent=true;floor.material.opacity=.29;floor.material.depthWrite=false
 scene.add(floor);scene.fog=new T.FogExp2(0xeaf0f5,.05)
-export function toggleFloor(){floor.visible=!floor.visible;render();return floor.visible}
+const axes=new T.AxesHelper(40)
+axes.setColors(0xe95b4b,0x24a77a,0x3887dc)
+axes.visible=false;scene.add(axes)
+const display=compositor(gpu,render),outputPass=compositor(gpu,()=>{})
+let world=baseWorld
+function redraw(){display.draw(scene,camera,world,view,canvas.width,canvas.height)}
+export function environment(e=baseWorld){
+ world=e;axes.visible=e.axes;floor.visible=e.grid
+ document.getElementById('editor').classList.toggle('customWorld',e.background!=='Studio')
+ document.getElementById('grid').classList.toggle('on',e.grid)
+ scene.fog.color.set(e.world)
+ scene.fog.density=e.render&&e.fog?e.density/100:.05
+ floor.material.fog=true
+ display.load(e.background==='Photo'?e.backdrop:null)?.catch(()=>{})
+ if(e.background==='Studio'&&!(e.render&&(e.blur||e.grain||e.pixels)))display.release()
+ render()
+}
+export function sampleColor(x,y){
+ redraw()
+ const swatch=document.createElement('canvas'),ctx=swatch.getContext('2d')
+ const dx=x/innerWidth,dy=y/innerHeight
+ const gradient=ctx.createRadialGradient(0,0,0,0,0,1)
+ gradient.addColorStop(0,'#fbfcfd');gradient.addColorStop(.68,'#edf2f5');gradient.addColorStop(1,'#e0e8ef')
+ ctx.save();ctx.translate(.5-(dx-.48)/.7354,.5-(dy-.38)/.8768)
+ ctx.fillStyle=gradient;ctx.fillRect(-2,-2,4,4);ctx.restore()
+ ctx.drawImage(canvas,Math.floor(dx*canvas.width),Math.floor(dy*canvas.height),1,1,0,0,1,1)
+ return '#'+Array.from(ctx.getImageData(0,0,1,1).data.slice(0,3),v=>v.toString(16).padStart(2,'0')).join('')
+}
+export function cameraLight(){
+ return {heading:Math.round(T.MathUtils.radToDeg(Math.atan2(Math.sin(view.yaw),Math.cos(view.yaw)))),altitude:Math.round(T.MathUtils.radToDeg(view.pitch))}
+}
 const ortho=new T.OrthographicCamera(-1,1,1,-1,.01,500),persp=new T.PerspectiveCamera(36,1,.01,500)
 let camera=persp,dirty=false,cameraListener
 export function onCameraChange(fn){cameraListener=fn}
@@ -173,7 +205,7 @@ export function brushPreview(target,strokes){
  }finally{
   mesh.geometry.dispose()
   gpu.setViewport(0,0,innerWidth,innerHeight)
-  gpu.render(scene,camera)
+  redraw()
  }
 }
 // Draw a library cover with the saved camera, without the editor's guide or cursor.
@@ -182,6 +214,9 @@ export async function cover(data,width=480,heightPx=320){
  const refs=referenceLayer(temp,()=>{})
  refs.sync(data.images,-2)
  await refs.ready()
+ const style=data.environment||baseWorld
+ const texture=style.background==='Photo'?new T.Texture(await decode(style.backdrop)):null
+ if(texture){texture.colorSpace=T.SRGBColorSpace;texture.needsUpdate=true}
  const {yaw,pitch,d,target,flat}=data.camera
  const aspect=width/heightPx,tan=halfHeight(data.camera,aspect),h=d*tan
  const cam=flat?new T.OrthographicCamera(-h*aspect,h*aspect,h,-h,.01,500):new T.PerspectiveCamera(T.MathUtils.radToDeg(2*Math.atan(tan)),aspect,.01,500)
@@ -197,14 +232,14 @@ export async function cover(data,width=480,heightPx=320){
  const w=Math.floor(width*scale),height=Math.floor(heightPx*scale),ratio=gpu.getPixelRatio()
  try{
   gpu.setViewport(0,0,w/ratio,height/ratio)
-  gpu.render(temp,cam)
+  outputPass.draw(temp,cam,style,data.camera,w,height,{texture})
   ctx.drawImage(canvas,0,canvas.height-height,w,height,0,0,width,heightPx)
   return thumb.toDataURL('image/webp',.9)
  }finally{
   gpu.setViewport(0,0,innerWidth,innerHeight)
   mesh.geometry.dispose()
-  refs.sync()
-  gpu.render(scene,camera)
+  refs.sync();texture?.dispose()
+  redraw()
  }
 }
 export function snap(){
@@ -257,7 +292,7 @@ export function update(){
  axisWidget();render()
 }
 export function render(){
- if(!dirty){dirty=true;requestAnimationFrame(()=>{dirty=false;gpu.render(scene,camera)})}
+ if(!dirty){dirty=true;requestAnimationFrame(()=>{dirty=false;redraw()})}
 }
 function resize(){gpu.setPixelRatio(Math.min(2,devicePixelRatio));gpu.setSize(innerWidth,innerHeight,false);update()}
 window.addEventListener('resize',resize);resize()
@@ -408,11 +443,8 @@ export function imageScene(data){
  const shared=ink&&!highlight&&!painted
  const geo=shared?ink.geometry:geometry(visible(data))
  const mesh=new T.Mesh(geo,inkMaterials)
- const clean=inkMaterials.slice()
- for(const i of [2,3]){
-  clean[i]=inkMaterials[i].clone()
-  clean[i].visible=false
- }
+ const style=data.environment||baseWorld,state=cameraState()
+ const backdrop=outputPass.load(style.background==='Photo'?style.backdrop:null)
  temp.add(mesh)
  const images=(data.images||[]).filter(r=>r.mode==='trace'||r.mode==='view')
  let loaded=false,disposed=false
@@ -423,8 +455,9 @@ export function imageScene(data){
    loaded=show
   }
   if(show)await refs.ready()
+  await backdrop
   if(disposed)return
-  mesh.material=background==='transparent'?clean:inkMaterials
+
   const {width:w,height:h}=output
   const ctx=output.getContext('2d')
   if(!ctx)throw Error('Canvas unavailable. Choose a lower resolution.')
@@ -442,22 +475,27 @@ export function imageScene(data){
   }else if(background==='solid'){
    ctx.fillStyle=color;ctx.fillRect(0,0,w,h)
   }
-  const tw=Math.min(canvas.width,1536),th=Math.min(canvas.height,1536)
+  // Pad both sides of each tile for the blur kernel and snapped pixel centers.
+  const pad=style.render&&background!=='transparent'?Math.min(
+   Math.floor(Math.min(canvas.width,canvas.height)/4),
+   (style.blur?25:0)+(style.pixels?Math.ceil(style.block*fullW/innerWidth/2)+1:0)):0
+  const tw=Math.min(canvas.width-2*pad,1536),th=Math.min(canvas.height-2*pad,1536)
   if(!tw||!th)throw Error('Reopen the drawing and try again.')
   const total=Math.ceil(w/tw)*Math.ceil(h/th)
   let done=0
   for(let y=0;y<h;y+=th)for(let x=0;x<w;x+=tw){
    const a=Math.min(tw,w-x),b=Math.min(th,h-y),scale=gpu.getPixelRatio()
    if(canvas.width<a||canvas.height<b||gpu.getContext().isContextLost())throw Error('Display changed. Reopen Export image and try again.')
-   cam.setViewOffset(fullW,fullH,left+x,top+y,a,b)
+   const ox=left+x-pad,oy=top+y-pad,aw=a+2*pad,bh=b+2*pad
+   cam.setViewOffset(fullW,fullH,ox,oy,aw,bh)
    const viewport=gpu.getViewport(new T.Vector4())
    try{
-    gpu.setViewport(0,0,a/scale,b/scale)
-    gpu.render(temp,cam)
-    ctx.drawImage(canvas,0,canvas.height-b,a,b,x,y,a,b)
+    gpu.setViewport(0,0,aw/scale,bh/scale)
+    outputPass.draw(temp,cam,style,state,aw,bh,{background,color,x:ox,y:oy,fw:fullW,fh:fullH})
+    ctx.drawImage(canvas,pad,canvas.height-b-pad,a,b,x,y,a,b)
    }finally{
     gpu.setViewport(viewport)
-    gpu.render(scene,camera)
+    redraw()
    }
    if(progress&&++done<total)await progress(done/total)
   }
@@ -466,7 +504,7 @@ export function imageScene(data){
   disposed=true
   refs.sync()
   if(ink?.geometry!==geo)geo.dispose()
-  clean[2].dispose();clean[3].dispose()
+  outputPass.load(null);outputPass.release()
  }}
 }
 

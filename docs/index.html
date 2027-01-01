@@ -206,7 +206,7 @@
    <label>Frame<select id="exportRatio"><option value="view">Current view</option><option>1:1</option><option>4:3</option><option>3:4</option><option>16:9</option><option>9:16</option><option>4:5</option><option>3:2</option><option>2:3</option></select></label>
    <label>Long edge<select id="exportSize"><option value="screen">Screen pixels</option><option value="1024">1024 px</option><option value="2048" selected>2048 px</option><option value="3840">3840 px</option><option value="4096">4096 px</option><option value="custom">Custom</option></select></label>
    <label id="customRow" hidden>Pixels<input id="exportCustom" type="number" inputmode="numeric" min="64" max="4096" value="3000"></label>
-   <label>Background<select id="exportBackground"><option value="studio">Studio</option><option value="transparent">Transparent</option><option value="solid">Solid color</option></select></label>
+   <label>Background<select id="exportBackground"><option value="studio">Scene background</option><option value="transparent">Transparent</option><option value="solid">Solid color</option></select></label>
    <label id="solidRow" hidden>Color<input type="color" value="#ffffff" id="exportColor"></label>
    <label id="planeRow"><input type="checkbox" id="exportPlanes"> Include visible 3D images</label>
   </fieldset>
@@ -214,6 +214,7 @@
  <footer><span id="exportStatus" role="status"></span><button id="saveImage">Download PNG</button></footer>
 </dialog>
 <dialog id="intro"><button id="dismiss" data-i="x" title="Close help"></button><h2>Drawing in Arcline</h2>
+<p><strong>Environment</strong><br>Open Stage → Environment. Set a color or photo in World. In Lighting, drag the sphere to aim the sun at Shaded strokes. Effects includes glow, depth of field, grain and pixelation. Turn Rendering off for a simpler preview. Export image → Scene background includes the effects.</p>
 <p><strong>Camera</strong><br>Tap Camera below the compass. Drag to orbit, pan, zoom or change the lens. Choose a standard angle, or pick a stroke or floor point as your orbit center. Saved views → Save view captures the current camera. Tap a thumbnail to recall it. Use Play to preview a sequence. Close Camera to draw.</p>
 <p>With Finger draw off, hold one finger on ink or the floor to pin. Double-tap one finger to snap. Drag three fingers up for a wider lens, down for a longer one. Double-tap three fingers to change projection.</p>
 <p><strong>Export 3D model</strong><br>Tap the project name → Export 3D model. Choose GLB for vertex colors, transparency and materials. For OBJ with materials, unzip the ZIP and keep model.obj beside model.mtl. Only visible Stage groups export. Use Solo to export a single group. Cutout strokes can be exported as solid meshes for manual subtraction.</p>

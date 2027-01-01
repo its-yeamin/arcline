@@ -40,7 +40,7 @@ Only visible ink is included. Hidden groups, zero-opacity strokes, guides, refer
 
 1. Orbit, pan and zoom to frame the drawing. Tap the project name at the top left and choose **Export image**. The preview uses the camera and projection from the moment you opened the dialog.
 2. Keep **Current view** for the full frame. Other ratios crop around the center without stretching the image. Choose a long edge up to 4096 pixels, or enter a custom size from 64 to 4096. The dialog shows the final width and height.
-3. Choose **PNG → Transparent** for a cutout with a real alpha channel. The checkerboard is preview-only. Transparent mode omits floor shadows and glow halos. **Studio** uses the editor backdrop. **Solid color** starts at white. JPEG uses an opaque background.
+3. Choose **PNG → Transparent** for a cutout with a real alpha channel. The checkerboard is preview-only. Transparent mode omits floor shadows, glow halos, fog, blur, grain and pixelation. **Scene background** uses the project backdrop and enabled effects. **Solid color** starts at white. JPEG uses an opaque background.
 4. Enable **Include visible 3D images** only if you want reference planes in the result. Floating boards, hidden groups, guides, grid, selection highlights and controls are omitted. Solo visibility applies.
 5. Tap **Download PNG** or **Download JPEG**. Check Downloads on your tablet. The app renders locally in tiles, including offline. If memory is limited, try 2048 px. Use **Export project** separately to keep an editable backup.
 
@@ -92,8 +92,19 @@ Open the stack icon near Undo and Redo. Older sketches open in Group 1. Groups o
 - **Visibility** — tap the eye to hide or show. Hidden ink is excluded from selection, erasing, sampling, Loft and thumbnails. Show a hidden active group before drawing. Hold the eye or use Solo to isolate. Tap another name to switch solo, then End solo to restore prior visibility.
 - **Batch edits** — check rows or hold a name and tap more names. Duplicate creates copies at the top in the same 3D positions. Merge combines checked groups into one visible top group. Delete asks for confirmation. Without checks, actions target the active row. Undo and Redo include group edits.
 - **Move strokes** — sweep in Select mode or use Select ink on one or more groups. Tap the arrow beside the destination eye. A hidden destination conceals transferred ink. Close Stage to use the transform pad.
-- **Resources** manages images and lists saved guides and lets you save the current one. **Environment** provides floor grid, projection and view reset controls.
+- **Resources** manages images and lists saved guides and lets you save the current one. **Environment** controls lighting, effects and the backdrop.
 - Sketches store up to 512 groups. Project backups include membership, row order, active group, visibility and solo. Use an updated Arcline installation to preserve groups when editing backups.
+
+## Environment and rendering
+
+Open **Stage → Environment**. Changes belong to this drawing and travel with project backups. Drawing undo leaves them intact. **Reset all** restores the environment defaults and removes the backdrop after confirmation.
+
+- **World** toggles the floor grid and XYZ axes independently. Choose Studio, Color or Import photo. A photo fills the view and stays fixed when orbiting. Cutout strokes reveal it. Photos are embedded at up to 2048 pixels on their longest edge. The 32 MiB backup limit still applies.
+- Choose a swatch, type a six-digit hex value or tap **Pick** and touch a canvas pixel. **Fog** fades distant ink toward the world color, even with a photo behind it. Increase Density for thicker haze.
+- **Lighting** works best with the Shaded brush material. Drag the sphere sideways for heading and vertically for altitude, or use the sliders. **Align to camera** takes the current viewing angle once. Adjust tint and sun intensity, then try **Toon** for bands of color. Shadeless strokes ignore the sun.
+- **Ground shadows** project Shaded ink onto the floor even when the grid is hidden. Raise the sun above the horizon to cast shadows. These are projected silhouettes. Strokes do not cast shadows onto one another.
+- **Effects** controls the halo spread of Glow brushes, depth of field, film grain and pixelation. Pin a stroke in Camera to focus there. Without a pin, focus follows the orbit target. Try ƒ/1.4 for stronger blur or ƒ/11 to keep more of the drawing sharp. Depth blur is a screen-space approximation, so edges and transparent overlaps may show artifacts.
+- Turn **Rendering** off for a simpler flat preview without lighting, shadows, fog or effects. This keeps the background and remembers the settings. Re-enable it before exporting a rendered still. Grid and axes are editor overlays. OBJ and GLB export geometry without scene effects.
 
 ## Try it
 
@@ -113,7 +124,7 @@ Plain HTTP over Wi-Fi is for live testing. For installation and offline launch s
 Tap the brush at the top of the left rail. The live preview uses a simulated pressure ramp. Choose a color with the swatch or a six-digit hex value. The width and opacity buttons also open this panel. Draw beside it or close it with ×.
 
 - **Brush** offers Round, flattened Marker, angled Chisel, thin Ribbon, Taper and grainy Pencil. Width is 1–100 screen pixels at drawing time. The resulting stroke has real depth and scales with the scene. Opacity ranges from 0 to 100%. The nib on the rail switches pressure off or restores its last mode. Choose Size, Opacity or Both, then increase Response for a stronger mark at light pressure. Fingers and mice use fixed values.
-- **Material** offers flat Shadeless ink, Shaded ink with a fixed directional light and floor shadow, Glow with a soft halo and Cutout to reveal the background through ink behind the stroke. Shadeless and Shaded support Dots, Lines, Cross, Terrazzo and Stipple. Pattern intensity, angle and contrast are adjustable. Transparent overlaps use batched WebGL blending, so complex intersections may show ordering artifacts.
+- **Material** offers flat Shadeless ink, Shaded ink with adjustable sunlight and floor shadows, Glow with a soft halo and Cutout to reveal the background through ink behind the stroke. Shadeless and Shaded support Dots, Lines, Cross, Terrazzo and Stipple. Pattern intensity, angle and contrast are adjustable. Transparent overlaps use batched WebGL blending, so complex intersections may show ordering artifacts.
 - **Presets** saves up to 64 named brushes per sketch, including material and pen settings. Tap a preset to recall it. Removing one does not alter existing marks. Presets and brush settings travel with exported projects. They are separate from drawing undo history.
 - Tap the pipette at the bottom of the rail, then touch a stroke with the pen to sample its brush. A legacy stroke uses its stored color and an estimated round width. Tap the pipette again to cancel.
 
@@ -141,7 +152,7 @@ Keyboard shortcuts include W or V for selection polarity, Ctrl+A for all visible
 
 Tap the project name at the upper left and choose **Export project**. Check Downloads for the **.arcline.json** file and copy it to another device or backup location. Export each drawing separately. On a new device, choose **Import project** from the same menu and select the file. The app validates it before adding a new editable project. Repeated names get a numbered suffix. Neither action requires an internet connection.
 
-The version 1 JSON file includes the name, stroke colors, world positions and radii, current guide, images, camera and saved views. Undo history and tool preferences stay out of the file. Limits are 32 MiB, 300,000 stroke samples and 100,000 guide points. The file is unencrypted. Changes made after export require a new backup.
+The version 1 JSON file includes the name, stroke colors, world positions and radii, current guide, images, camera, environment and saved views. Undo history and tool preferences stay out of the file. Limits are 32 MiB, 300,000 stroke samples and 100,000 guide points. The file is unencrypted. Changes made after export require a new backup.
 
 Sketches stay in IndexedDB for the specific origin and browser profile. A new hostname, protocol or port opens a different library. Clearing site data or eviction can lose work. There is no automatic cloud sync or multi-tab conflict detection. Avoid editing the same sketch in multiple tabs.
 

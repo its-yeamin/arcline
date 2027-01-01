@@ -1,3 +1,4 @@
+import {testEnvironment} from './test-environment.mjs'
 import {testCamera} from './test-camera.mjs'
 import {testLiquify} from './test-liquify.mjs'
 import {testModel} from './test-model.mjs'
@@ -818,6 +819,7 @@ await page.keyboard.press('Escape')
 await page.waitForSelector('#imageExport',{state:'hidden'})
 assert.deepEqual(errors,[])
 console.log('PASS offline 4096 PNG, alpha, tile seams, clean selected ink, current view, ortho crop, reference opt-in, JPEG and cancel')
+await testEnvironment(page,restore,read,backup,openImage,pixels)
 }
 await testModel(page,restore,read)
 await testLiquify(page,restore,read)

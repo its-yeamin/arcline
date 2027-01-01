@@ -6,6 +6,7 @@ import {importImage,fitted,placement} from './reference.js'
 import {aidPanel} from './aid-panel.js'
 import {stabilize,track,corrected,reflections} from './assist.js'
 import {grouped,visible,shown} from './groups.js'
+import {worldPanel} from './environment.js'
 import {stagePanel} from './stage.js'
 import {studio} from './studio.js'
 import {stroke,point} from './brush.js'
@@ -35,7 +36,10 @@ const selecting=()=>tool==='select'||tool==='subtract'
 let ink=[]
 const tracing=()=>doc?.images?.find(r=>r.mode==='trace')
 const showBoard=board(imageAction,color=>brushes.color(color),toast)
-const stage=stagePanel({
+const environment=worldPanel({state:()=>({doc,item}),toast,
+ store(environment,commit){doc={...doc,environment};if(commit)save()}
+})
+const stage=stagePanel({environment,
  imageAction,
  state:()=>({doc,selected}),toast,edit,
  activate(change){doc={...doc,...change};draw();save()},
@@ -142,9 +146,10 @@ function step(from,to){
  if(!from.length||draft||session)return
  to.push({doc,selected})
  stage.clear()
- const state=from.pop(),shots=doc.shots
+ const state=from.pop(),shots=doc.shots,world=doc.environment
  doc=doc.activeBrush?{...state.doc,activeBrush:doc.activeBrush,...(doc.presets?{presets:doc.presets}:{})}:state.doc
  if(shots)doc={...doc,shots}
+ if(world)doc={...doc,environment:world}
  selected=selecting()?state.selected:new Set()
  draw();save()
 }
@@ -157,7 +162,7 @@ function enter(info,data){
  rig.resetProject();lastTriple=lastTap=null;cancel();saving++;selected=new Set()
  item=info;current=info.name;history=[];future=[];stage.close();aids.reset();doc=grouped(data);brushes.init(data)
  $('library').hidden=true;$('editor').hidden=false
- S.restore(data.camera)
+ S.environment(data.environment);S.restore(data.camera)
  $('name').textContent=current;setTool('pen');draw()
  $('saved').textContent=db?'Saved locally':'Session only'
  if(db)localStorage.setItem('arcline-active',current)
@@ -167,7 +172,7 @@ async function goHome(){
  if(!db||draft)return
  if(await save()){
   stage.close();ink=[];doc=null;current=null;history=[];future=[];selected=new Set()
-  S.paint([]);S.showGuide(null);S.showImages();showBoard()
+  S.environment();S.paint([]);S.showGuide(null);S.showImages();showBoard()
   lib.show()
  }
 }
@@ -392,7 +397,7 @@ function closeGuide(){if(doc.guide)edit({guide:null});setTool('pen');toast('Free
 $('close').onclick=()=>tracing()?imageAction('view',doc.images.indexOf(tracing())):closeGuide()
 $('home').onclick=rig.reset
 $('axis').onclick=()=>{S.snap();save()}
-$('grid').onclick=()=>$('grid').classList.toggle('on',S.toggleFloor())
+$('grid').onclick=environment.grid
 $('grid').classList.add('on')
 $('projection').onclick=()=>rig.projection()
 $('finger').onclick=()=>{$('finger').classList.toggle('on',finger=!finger);toast(finger?'Finger ink on · Two fingers pan and zoom':'One finger orbits')}
@@ -545,6 +550,7 @@ function navigation(x,y,id,touch){
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
  const x=e.clientX,y=e.clientY,id=e.pointerId
+ if(!draft&&!gesture&&environment.sample(x,y))return
  rig.pause(true)
  canvas.setPointerCapture(id)
  if(e.pointerType==='touch'){

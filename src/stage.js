@@ -40,13 +40,13 @@ function dragHandle(b,index,reorder){
   }
  }
 }
-export function stagePanel({state,edit,activate,toast,pick,saveGuide,useGuide,hideBrush,imageAction}){
+export function stagePanel({environment,state,edit,activate,toast,pick,saveGuide,useGuide,hideBrush,imageAction}){
  const panel=$('stagePanel'),rows=$('rows'),actions=$('groupActions'),tabs=[...$('stageTabs').children]
  const marked=new Set()
  let tab=0,last=null
  function close(){
   panel.hidden=true;$('openStage').classList.remove('on')
-  marked.clear();last=null;tab=0
+  marked.clear();last=null;tab=0;environment.reset()
  }
  function clear(){marked.clear();last=null;refresh()}
  $('closeStage').onclick=close
@@ -110,10 +110,7 @@ export function stagePanel({state,edit,activate,toast,pick,saveGuide,useGuide,hi
    return
   }
   if(tab===2){
-   for(const id of ['grid','projection','home']){
-    const b=button($(id).title,()=>{$(id).click();refresh()},$(id).title,$(id).dataset.i)
-    b.classList.toggle('on',$(id).classList.contains('on'));rows.append(b)
-   }
+   environment.mount(rows);rows.scrollTop=scroll
    return
   }
   function apply(change,next=selected){

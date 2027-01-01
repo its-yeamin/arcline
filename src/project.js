@@ -1,3 +1,4 @@
+import {readWorld} from './world.js'
 import {decode} from './reference.js'
 import {checkBrush,settings} from './brush.js'
 // v1 stores final world-space samples (x,y,z,radius), independent of screen DPI.
@@ -10,7 +11,7 @@ function requireValid(ok){
  if(!ok)throw new Error('Invalid Arcline project. Choose an intact backup.')
 }
 
-function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,activeGroup,solo,images,shots}){
+function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,activeGroup,solo,images,shots,environment}){
  requireValid(Array.isArray(strokes))
  const ids=new Set()
  if(groups!==undefined){
@@ -45,6 +46,7 @@ function validate({strokes,guide,camera,surfaces,presets,activeBrush,groups,acti
  })
  const sheet=validateGuide(guide)
  const result={strokes:lines,guide:sheet,camera:validateCamera(camera)}
+ if(environment!==undefined)result.environment=readWorld(environment,requireValid)
  if(shots!==undefined){
   requireValid(Array.isArray(shots)&&shots.length<=64)
   result.shots=shots.map(s=>{
@@ -142,6 +144,7 @@ export async function readProject(file){
  const name=parsed.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,80)
  requireValid(name)
  const data=validate(parsed)
+ if(data.environment?.backdrop)try{await decode(data.environment.backdrop)}catch{requireValid(false)}
  if(data.images)try{await Promise.all(data.images.map(decode))}catch{requireValid(false)}
  return {name,data}
 }

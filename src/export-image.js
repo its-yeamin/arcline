@@ -19,6 +19,7 @@ export function exportImage(doc,name,toast){
  const format=$('exportFormat'),bg=$('exportBackground'),planes=$('exportPlanes')
  const ratio=$('exportRatio'),custom=$('exportCustom')
  if(modal.open)return
+ if(doc.environment)bg.value='studio'
  let shot
  try{shot=imageScene(doc)}catch{toast('Unable to prepare image. Try hiding some groups.');return}
  let version=0,busy=false,closed=false,options
